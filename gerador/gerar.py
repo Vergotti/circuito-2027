@@ -85,7 +85,7 @@ def conteudo_teste(resumo):
     )
     return f"""<section class="block limite" aria-labelledby="titulo-teste">
 <div class="sec-head"><h1 id="titulo-teste"><span class="idx" aria-hidden="true">00</span>Ambiente de testes</h1>
-<p class="desc">Operações 2.2 e 2.3 · base visual e componentes. Dados gerados em <span class="t-dados">{e(resumo['gerado_em_texto'])}</span>. Página fora do Google.</p></div>
+<p class="desc">Operações 2.2 a 2.4 · base visual, componentes e mapa. Dados gerados em <span class="t-dados">{e(resumo['gerado_em_texto'])}</span>. Página fora do Google.</p></div>
 <p class="t-titulo" style="font-size:clamp(34px,4vw,56px)">O maior mapeamento do <span class="r">vinil</span> no Brasil</p>
 <p style="max-width:60ch;font-size:18px;line-height:1.62;color:var(--escuro)">Texto corrido em DM Sans. Dados, datas e informações complementares em <span class="t-dados">Space Mono</span>. Títulos e chamadas em Anton.</p>
 <p><span class="tag">Etiqueta</span> <span class="tag soft">Etiqueta clara</span> <a class="btn" href="#conteudo">Botão</a> <a class="btn ghost" href="#conteudo">Botão vazado</a> <a class="btn red" href="#conteudo">Botão vermelho</a> <a class="linkbtn" href="#conteudo">Link de ação →</a></p>
@@ -152,6 +152,17 @@ def conteudo_componentes(base, registros, tabela_ibge):
 </section>"""
 
 
+def conteudo_mapa():
+    import componentes as c
+    return f"""<section class="block limite" aria-labelledby="titulo-mapa">
+<div class="sec-head"><h2 id="titulo-mapa"><span class="idx" aria-hidden="true">2.4</span>Mapa</h2>
+<p class="desc">Módulo cartográfico único, com dados reais. Primeiro, o Mapa completo: filtros por categoria, lista lateral e Perto de mim. Depois, o bloco da homepage: zoom pela roda do mouse só após um clique; no celular, dois dedos.</p></div>
+{c.bloco_mapa("completo", titulo="Mapa completo do Circuito")}
+<h3 class="t-titulo" style="font-size:25px;margin:34px 0 14px">Bloco da homepage</h3>
+{c.bloco_mapa("homepage", ["lojas", "bares", "online"], titulo="Mapa da homepage")}
+</section>"""
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--xlsx", help="ler de um arquivo .xlsx local em vez da planilha-mãe")
@@ -208,9 +219,14 @@ def main():
                      key=lambda c: (norm(c["nome"]), c["uf"]))
     with open(os.path.join(saida, "dados", "cidades.json"), "w", encoding="utf-8") as f:
         json.dump(cidades, f, ensure_ascii=False, separators=(",", ":"))
+    import mapa as mod_mapa
+    dados_mapa, cont_mapa = mod_mapa.gerar(registros, tabela_ibge, datetime.datetime.now(FUSO).date().isoformat())
+    with open(os.path.join(saida, "dados", "mapa.json"), "w", encoding="utf-8") as f:
+        json.dump(dados_mapa, f, ensure_ascii=False, separators=(",", ":"))
+    log(f"   Mapa: {cont_mapa['pontos']} pontos exatos · {cont_mapa['municipio']} registros no círculo do município · {cont_mapa['fora']} fora do mapa (feiras realizadas ou passadas)")
     with open(os.path.join(saida, "index.html"), "w", encoding="utf-8") as f:
         f.write(pagina(base_path, "Circuito do Vinil BR · ambiente de testes",
-                       conteudo_teste(resumo) + conteudo_componentes(base_path, registros, tabela_ibge), noindex=teste))
+                       conteudo_teste(resumo) + conteudo_componentes(base_path, registros, tabela_ibge) + conteudo_mapa(), noindex=teste, mapa=True))
     log(f"   Páginas: 1 · arquivos estáticos copiados · municípios no painel de cidade: {len(cidades)}")
     with open(os.path.join(saida, "dados", "resumo.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in resumo.items() if k != "gerado_em_texto"}, f, ensure_ascii=False, indent=1)

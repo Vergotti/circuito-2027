@@ -21,7 +21,7 @@ LUPA = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
         '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>')
 
 
-def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False):
+def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=False):
     e = html.escape
     def vini(classe, altura):
         return (f'<img class="{classe}" src="{base}estatico/img/vini-70.webp" '
@@ -86,6 +86,7 @@ def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False):
 </footer>
 <nav class="bottomnav" aria-label="Navegação principal no celular">{pilares}</nav>
 <script src="{base}estatico/js/circuito.js" defer></script>
+{f'<script src="{base}estatico/js/mapa.js" defer></script>' if mapa else ""}
 </body>
 </html>
 """

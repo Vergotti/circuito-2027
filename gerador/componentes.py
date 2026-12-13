@@ -200,3 +200,22 @@ def estado_vazio(base, titulo, texto, acoes):
     botoes = "".join(f'<a class="btn{" ghost" if i else ""}" href="{base}{u}">{e(t)}</a>' for i, (t, u) in enumerate(acoes))
     return (f'<div class="empty"><img src="{base}estatico/img/vini-140.webp" width="70" height="86" alt="" style="height:86px;width:auto">'
             f'<h3>{e(titulo)}</h3><p>{e(texto)}</p><p class="panel-actions" style="justify-content:center">{botoes}</p></div>')
+
+
+def bloco_mapa(modo="completo", categorias=None, titulo="Mapa do Circuito"):
+    """Bloco do módulo cartográfico único. modo: "completo" (filtros, lista lateral, Perto de mim) ou
+    "homepage" (zoom pela roda só após clique; no celular, dois dedos). O mapa só carrega perto da tela."""
+    cats = categorias or ["feiras", "lojas", "online", "bares", "organizadores", "leiloes", "fabricantes"]
+    rot = {"feiras": "Feiras", "lojas": "Lojas físicas", "online": "Lojas online", "bares": "Bares de escuta",
+           "organizadores": "Organizadores", "leiloes": "Leilões", "fabricantes": "Fabricantes"}
+    filtros = ""
+    if modo == "completo":
+        filtros = ('<div class="mapa-barra" role="group" aria-label="Categorias no mapa"><span class="rot">Mostrar</span>'
+                   + "".join(f'<button type="button" class="m-filtro" data-filtro="{c}" aria-pressed="true">{rot[c]}</button>' for c in cats)
+                   + '<button type="button" class="m-perto" data-perto>◎ Perto de mim</button></div>')
+    lista = '<div class="mapa-lista" aria-live="polite"></div>' if modo == "completo" else ""
+    return (f'<div class="mapa" data-mapa="{modo}" data-categorias="{",".join(cats)}" role="region" aria-label="{e(titulo)}">{filtros}'
+            f'<div class="mapa-corpo"><div class="mapa-area"></div>{lista}<p class="mapa-aviso" role="status" hidden></p></div>'
+            '<div class="mapa-legenda"><span><i class="lg-loja"></i>Loja física: endereço exato</span><span><i class="lg-bar"></i>Bar de escuta: endereço exato</span>'
+            '<span><i class="lg-mun"></i>Círculo numerado: registros no município, sem endereço exato</span>'
+            '<span class="nota">O círculo mostra a localização de referência pelo município e não indica endereço de atendimento presencial.</span></div></div>')

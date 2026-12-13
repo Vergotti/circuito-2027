@@ -1,0 +1,236 @@
+/* Circuito do Vinil BR 2027 · módulo cartográfico único (operação 2.4)
+   Reaproveita o mapa atual do Circuito (mapa-lojas.html): fundo escuro do CARTO em tons de cinza, pontos
+   vermelhos (lojas) e brancos (bares), círculos numerados por município, janelas, lista lateral, legenda
+   e Perto de mim. Muda a origem dos dados (arquivo gerado na publicação) e a forma de entrar nas páginas
+   (sem iframe).
+
+   Regras aprovadas:
+   - ponto exato só com coordenadas válidas; sem elas, o registro entra no círculo do município;
+   - um círculo por município, somando as categorias selecionadas; o círculo conta só os registros sem
+     localização exata; o total do município aparece na janela e na lista lateral;
+   - área proporcional à quantidade (raio = k·√n), mínimo de 8 px de raio, escala fixa para todo o acervo,
+     independente dos filtros;
+   - sem deslocar círculos; um toque onde há círculos sobrepostos abre "Escolha o município";
+   - sem agrupamento automático de pontos; unidades na mesma coordenada formam um ponto e a janela lista todas;
+   - Perto de mim só com pontos exatos;
+   - na homepage, zoom pela roda do mouse só depois de um clique; no celular, o mapa se move com dois dedos.
+*/
+(function () {
+  "use strict";
+  var RAIZ = document.documentElement.getAttribute("data-base") || "/";
+  var CARTO_KEY = "cb1_2eut_1_04f46e391b17605870eeb92a";
+  var R_MIN = 8;
+  var dadosPromessa = null, leafletPromessa = null;
+
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function plural(n, um, varios) { return n + " " + (n === 1 ? um : varios); }
+  var NOMES = { feiras: ["feira", "feiras"], lojas: ["loja física", "lojas físicas"], online: ["loja online", "lojas online"],
+    bares: ["bar de escuta", "bares de escuta"], organizadores: ["organizador", "organizadores"], leiloes: ["leilão", "leilões"],
+    fabricantes: ["fabricante", "fabricantes"] };
+
+  function carregarLeaflet() {
+    if (window.L) return Promise.resolve();
+    if (leafletPromessa) return leafletPromessa;
+    var base = RAIZ + "estatico/vendor/leaflet-1.9.4/";
+    var css = document.createElement("link"); css.rel = "stylesheet"; css.href = base + "leaflet.css"; document.head.appendChild(css);
+    leafletPromessa = new Promise(function (ok, erro) {
+      var s = document.createElement("script"); s.src = base + "leaflet.js"; s.onload = ok; s.onerror = erro; document.head.appendChild(s);
+    });
+    return leafletPromessa;
+  }
+  function carregarDados() {
+    if (!dadosPromessa) dadosPromessa = fetch(RAIZ + "dados/mapa.json").then(function (r) { if (!r.ok) throw new Error("dados"); return r.json(); });
+    return dadosPromessa;
+  }
+  function distKm(a, b) {
+    var R = 6371, dLa = (b[0] - a[0]) * Math.PI / 180, dLo = (b[1] - a[1]) * Math.PI / 180;
+    var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function fmtKm(d) { return (d < 10 ? d.toFixed(1).replace(".", ",") : Math.round(d)) + " km"; }
+
+  function iniciar(el) {
+    var modo = el.getAttribute("data-mapa") || "completo";      // "completo" ou "homepage"
+    var cats = (el.getAttribute("data-categorias") || "lojas,bares,online,organizadores,leiloes,fabricantes,feiras").split(",");
+    var ativos = {}; cats.forEach(function (c) { ativos[c] = true; });
+    var areaMapa = el.querySelector(".mapa-area"), lista = el.querySelector(".mapa-lista"), aviso = el.querySelector(".mapa-aviso");
+    var estado = { pontos: [], circulos: [], perto: null, sel: null };
+
+    Promise.all([carregarLeaflet(), carregarDados()]).then(function (res) {
+      var dados = res[1], L = window.L, MUN = dados.municipios;
+      var celular = window.matchMedia("(max-width:680px)").matches;
+      var mapa = L.map(areaMapa, {
+        preferCanvas: true, zoomControl: true, attributionControl: true,
+        scrollWheelZoom: modo !== "homepage", dragging: !(modo === "homepage" && L.Browser.mobile), tap: false
+      }).setView([-15.78, -50.5], celular ? 3 : 4);
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=" + CARTO_KEY, {
+        subdomains: "abcd", maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" rel="noopener">CARTO</a>'
+      }).addTo(mapa);
+      if (modo === "homepage") {
+        mapa.once("click", function () { mapa.scrollWheelZoom.enable(); });
+        if (L.Browser.mobile) {
+          areaMapa.addEventListener("touchstart", function (ev) {
+            if (ev.touches.length === 1 && aviso) { aviso.textContent = "Use dois dedos para mover o mapa."; aviso.hidden = false; clearTimeout(aviso._t); aviso._t = setTimeout(function () { aviso.hidden = true; }, 1600); }
+          }, { passive: true });
+        }
+      }
+
+      /* Escala fixa para todo o acervo: o maior município sem localização exata, com todas as categorias */
+      var porMunTodos = {};
+      dados.registros.forEach(function (r) { if (r.la == null) porMunTodos[r.m] = (porMunTodos[r.m] || 0) + 1; });
+      var nmax = Math.max.apply(null, Object.keys(porMunTodos).map(function (k) { return porMunTodos[k]; }).concat([1]));
+      var k = Math.min(13, (celular ? 28 : 40) / Math.sqrt(nmax));
+      function diametro(n) { return Math.round(2 * Math.max(R_MIN, k * Math.sqrt(n))); }
+
+      var camadaCirculos = L.layerGroup().addTo(mapa), camadaPontos = L.layerGroup().addTo(mapa), marcaVoce = null;
+
+      function selecionados() { return dados.registros.filter(function (r) { return ativos[r.c]; }); }
+      function linhaItem(r, comEndereco) {
+        var tag = r.t ? '<span class="m-tag">' + esc(r.t) + "</span>" : "";
+        var links = '<a class="m-ficha" href="' + RAIZ + r.u + '">Ver ficha</a>' + (r.i ? '<a href="' + esc(r.i) + '" rel="noopener">Instagram</a>' : "") + (r.s ? '<a href="' + esc(r.s) + '" rel="noopener">Site</a>' : "");
+        if (r.la != null && (r.c === "lojas" || r.c === "bares")) {
+          var destino = encodeURIComponent([r.e, r.n, MUN[r.m][0], MUN[r.m][1]].filter(Boolean).join(", "));
+          links += '<a href="https://www.google.com/maps/dir/?api=1&amp;destination=' + destino + '" rel="noopener">Como chegar</a>';
+        }
+        return '<div class="m-item">' + tag + '<div class="m-nome">' + esc(r.n) + "</div>" + (comEndereco && r.e ? '<div class="m-end">' + esc(r.e) + "</div>" : "") +
+          '<div class="m-links">' + links + "</div></div>";
+      }
+      function totalMunicipio(cod) {
+        var regs = selecionados().filter(function (r) { return String(r.m) === String(cod); });
+        var exatos = regs.filter(function (r) { return r.la != null; }).length;
+        return { total: regs.length, exatos: exatos, semPonto: regs.length - exatos };
+      }
+      function htmlMunicipio(cod) {
+        var m = MUN[cod], t = totalMunicipio(cod);
+        var sem = selecionados().filter(function (r) { return String(r.m) === String(cod) && r.la == null; });
+        var grupos = {};
+        sem.forEach(function (r) { (grupos[r.c] = grupos[r.c] || []).push(r); });
+        var corpo = Object.keys(grupos).map(function (c) {
+          return '<div class="m-grupo">' + esc(dados.categorias[c]) + "</div>" + grupos[c].sort(function (a, b) { return a.n.localeCompare(b.n, "pt-BR"); }).map(function (r) { return linhaItem(r, false); }).join("");
+        }).join("");
+        return '<div class="m-pop"><div class="m-local">' + esc(m[0]) + " · " + esc(m[1]) + "</div>" +
+          '<div class="m-qtd">' + plural(t.semPonto, "registro sem endereço exato", "registros sem endereço exato") +
+          (t.exatos ? " · " + plural(t.exatos, "ponto exato", "pontos exatos") : "") + " · total no município: " + t.total + "</div>" +
+          '<div class="m-lista">' + corpo + '</div><div class="m-nota">Localização de referência pelo município. Não indica endereço de atendimento presencial.</div></div>';
+      }
+      function htmlPonto(grupo) {
+        var r0 = grupo[0], m = MUN[r0.m];
+        var cab = '<div class="m-local">' + esc(m[0]) + " · " + esc(m[1]) + "</div>";
+        if (grupo.length > 1) cab += '<div class="m-qtd">' + grupo.length + " unidades neste endereço</div>";
+        return '<div class="m-pop">' + cab + '<div class="m-lista">' + grupo.map(function (r) { return linhaItem(r, true); }).join("") + "</div></div>";
+      }
+
+      function desenhar() {
+        camadaCirculos.clearLayers(); camadaPontos.clearLayers(); estado.pontos = []; estado.circulos = [];
+        var regs = selecionados(), porCoord = {}, porMun = {};
+        regs.forEach(function (r) {
+          if (r.la != null) { var ch = r.la.toFixed(5) + "," + r.lo.toFixed(5); (porCoord[ch] = porCoord[ch] || []).push(r); }
+          else (porMun[r.m] = porMun[r.m] || []).push(r);
+        });
+        Object.keys(porMun).sort(function (a, b) { return porMun[b].length - porMun[a].length; }).forEach(function (cod) {
+          var n = porMun[cod].length, d = diametro(n), alvo = Math.max(d, 36), m = MUN[cod];
+          var icone = L.divIcon({ className: "bolha-wrap", iconSize: [alvo, alvo], iconAnchor: [alvo / 2, alvo / 2], popupAnchor: [0, -d / 2 - 2],
+            html: '<div class="bolha-alvo"><div class="bolha" style="width:' + d + "px;height:" + d + "px;font-size:" + (d < 24 ? 11 : d < 40 ? 12 : 13) + 'px">' + n + "</div></div>" });
+          var mk = L.marker([m[2], m[3]], { icon: icone, keyboard: true, title: m[0] + " · " + m[1] + ": " + n, alt: m[0] + " · " + m[1], zIndexOffset: -n });
+          mk._cod = cod; mk._raio = d / 2;
+          mk.on("click", function (ev) { abrirCirculo(mk, ev); });
+          camadaCirculos.addLayer(mk); estado.circulos.push(mk);
+        });
+        Object.keys(porCoord).forEach(function (ch) {
+          var g = porCoord[ch], bar = g.every(function (r) { return r.c === "bares"; });
+          var p = L.circleMarker([g[0].la, g[0].lo], { radius: bar ? 5.5 : 5, weight: bar ? 2.5 : 2, color: bar ? "#D94747" : "#F2F2EE", fillColor: bar ? "#F2F2EE" : "#D94747", fillOpacity: 1 });
+          p.bindPopup(function () { return htmlPonto(g); }, { maxWidth: 300, minWidth: 240, autoPanPadding: [16, 16] });
+          p._grupo = g; camadaPontos.addLayer(p); estado.pontos.push(p);
+        });
+        listar();
+      }
+
+      function abrirCirculo(mk, ev) {
+        /* Toque onde há círculos sobrepostos: lista os municípios que contêm o ponto tocado */
+        var alvo = ev && ev.originalEvent && ev.originalEvent.clientX != null ? mapa.mouseEventToContainerPoint(ev.originalEvent) : mapa.latLngToContainerPoint(mk.getLatLng());
+        var sob = estado.circulos.filter(function (c) { return mapa.latLngToContainerPoint(c.getLatLng()).distanceTo(alvo) <= c._raio + 2; });
+        if (sob.length > 1) {
+          var html = '<div class="m-pop"><div class="m-local">Escolha o município</div><div class="m-lista">' + sob.map(function (c) {
+            var m = MUN[c._cod]; return '<button type="button" class="m-escolha" data-cod="' + c._cod + '">' + esc(m[0]) + " · " + esc(m[1]) + "<span>" + totalMunicipio(c._cod).semPonto + "</span></button>";
+          }).join("") + "</div></div>";
+          var pop = L.popup({ maxWidth: 300, minWidth: 220 }).setLatLng(mk.getLatLng()).setContent(html).openOn(mapa);
+          pop.getElement().querySelectorAll(".m-escolha").forEach(function (b) {
+            b.addEventListener("click", function () { var c = estado.circulos.filter(function (x) { return x._cod === b.getAttribute("data-cod"); })[0]; mapa.closePopup(); popupCirculo(c); });
+          });
+          return;
+        }
+        popupCirculo(mk);
+      }
+      function popupCirculo(mk) { L.popup({ maxWidth: 300, minWidth: 250, autoPanPadding: [16, 16] }).setLatLng(mk.getLatLng()).setContent(htmlMunicipio(mk._cod)).openOn(mapa); }
+
+      function listar() {
+        if (!lista) return;
+        var itens;
+        if (estado.perto) {
+          itens = estado.pontos.map(function (p) { return { p: p, d: distKm(estado.perto, [p._grupo[0].la, p._grupo[0].lo]) }; })
+            .sort(function (a, b) { return a.d - b.d; }).slice(0, 60);
+          lista.innerHTML = '<div class="mapa-lista-cab">Perto de mim · pontos exatos, do mais próximo ao mais distante</div>' + itens.map(function (x, i) {
+            return x.p._grupo.map(function (r) { return '<button type="button" class="m-li" data-i="' + i + '"><b>' + esc(r.n) + '</b><span>' + esc(MUN[r.m][0]) + " · " + esc(MUN[r.m][1]) + '</span><em>' + fmtKm(x.d) + "</em></button>"; }).join("");
+          }).join("");
+          lista.querySelectorAll(".m-li").forEach(function (b) { b.addEventListener("click", function () { var p = itens[+b.getAttribute("data-i")].p; mapa.setView(p.getLatLng(), 15); p.openPopup(); }); });
+          return;
+        }
+        var porMun = {};
+        selecionados().forEach(function (r) { porMun[r.m] = (porMun[r.m] || 0) + 1; });
+        var ordem = Object.keys(porMun).sort(function (a, b) { return porMun[b] - porMun[a] || MUN[a][0].localeCompare(MUN[b][0], "pt-BR"); });
+        lista.innerHTML = '<div class="mapa-lista-cab">' + plural(ordem.length, "município", "municípios") + " · total por município</div>" + ordem.map(function (cod) {
+          return '<button type="button" class="m-li" data-cod="' + cod + '"><b>' + esc(MUN[cod][0]) + "</b><span>" + esc(MUN[cod][1]) + "</span><em>" + porMun[cod] + "</em></button>";
+        }).join("");
+        lista.querySelectorAll(".m-li").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var cod = b.getAttribute("data-cod"), m = MUN[cod];
+            mapa.setView([m[2], m[3]], Math.max(mapa.getZoom(), 10));
+            var c = estado.circulos.filter(function (x) { return x._cod === cod; })[0];
+            if (c) popupCirculo(c); else L.popup().setLatLng([m[2], m[3]]).setContent(htmlMunicipio(cod)).openOn(mapa);
+          });
+        });
+      }
+
+      el.querySelectorAll("[data-filtro]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var c = b.getAttribute("data-filtro");
+          ativos[c] = !ativos[c]; b.setAttribute("aria-pressed", String(!!ativos[c]));
+          mapa.closePopup(); desenhar();
+        });
+      });
+      var botaoPerto = el.querySelector("[data-perto]");
+      if (botaoPerto) botaoPerto.addEventListener("click", function () {
+        if (!navigator.geolocation) { if (aviso) { aviso.textContent = "Localização indisponível neste aparelho."; aviso.hidden = false; } return; }
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          estado.perto = [pos.coords.latitude, pos.coords.longitude];
+          if (marcaVoce) mapa.removeLayer(marcaVoce);
+          marcaVoce = L.circleMarker(estado.perto, { radius: 8, color: "#F2F2EE", fillColor: "#D94747", fillOpacity: .8, weight: 2 }).addTo(mapa).bindTooltip("Você está aqui");
+          mapa.setView(estado.perto, 12); listar();
+        }, function (err) {
+          if (aviso) { aviso.textContent = err.code === 1 ? "Permissão negada. Libere a localização no navegador." : "Não foi possível obter sua localização."; aviso.hidden = false; }
+        }, { timeout: 10000 });
+      });
+
+      desenhar();
+      var foco = new URLSearchParams(location.search).get("id");
+      if (foco) {
+        var alvo = dados.registros.filter(function (r) { return r.u.split("/")[1] === foco; })[0];
+        if (alvo && alvo.la != null) { var p = estado.pontos.filter(function (x) { return x._grupo.indexOf(alvo) > -1; })[0]; mapa.setView([alvo.la, alvo.lo], 15); if (p) p.openPopup(); }
+        else if (alvo) { mapa.setView([MUN[alvo.m][2], MUN[alvo.m][3]], 10); var c = estado.circulos.filter(function (x) { return String(x._cod) === String(alvo.m); })[0]; if (c) popupCirculo(c); }
+      }
+      el.classList.add("pronto");
+    }).catch(function () {
+      if (aviso) { aviso.textContent = "Não foi possível carregar o mapa agora. Tente recarregar a página."; aviso.hidden = false; }
+    });
+  }
+
+  /* O mapa só é baixado quando o bloco chega perto da área visível */
+  var blocos = document.querySelectorAll("[data-mapa]");
+  if ("IntersectionObserver" in window) {
+    var obs = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en) { if (en.isIntersecting) { obs.unobserve(en.target); iniciar(en.target); } });
+    }, { rootMargin: "300px" });
+    blocos.forEach(function (b) { obs.observe(b); });
+  } else blocos.forEach(iniciar);
+})();
