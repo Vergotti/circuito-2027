@@ -188,7 +188,8 @@ def main():
     log(f"   Abas lidas: {len(registros)} · valores protegidos em memória para conferência: {len(protegidos)}")
 
     log("2. Código IBGE")
-    sem_municipio = enriquecer(registros, municipios())
+    tabela_mun = municipios()
+    sem_municipio = enriquecer(registros, tabela_mun)
 
     agora = datetime.datetime.now(FUSO)
     resumo = {"gerado_em": agora.isoformat(timespec="minutes"), "gerado_em_texto": agora.strftime("%d/%m/%Y, %Hh%M"), "abas": {}}
@@ -202,7 +203,46 @@ def main():
         }
         log(f"   {ROTULOS[aba]}: {len(lista)} registros" + (f", {sem_municipio[aba]} sem município reconhecido" if tem_mun else ""))
 
-    log("3. Gravação do site")
+    log("3. Relatório de pendências e trava de queda anormal")
+    import pendencias
+    achados = pendencias.auditar(registros, tabela_mun, norm, agora.date())
+    niveis = {"Bloqueante": 0, "Alerta": 0, "Informativo": 0}
+    for cod, aba, linha, coluna in achados:
+        niveis[pendencias.MOTIVOS[cod][0]] += 1
+    log(f"   Pendências: {niveis['Bloqueante']} bloqueante(s), {niveis['Alerta']} alerta(s), {niveis['Informativo']} informativo(s)")
+    for cod, aba, linha, coluna in sorted(achados):
+        if pendencias.MOTIVOS[cod][0] != "Informativo":
+            log(f"   - {cod} · {aba} · linha {linha} · {coluna}")
+    resumo["pendencias"] = niveis
+    site_url = os.environ.get("SITE_URL", "")
+    anterior = None
+    if site_url:
+        try:
+            import requests
+            rq = requests.get(site_url.rstrip("/") + "/dados/resumo.json", timeout=20)
+            anterior = rq.json() if rq.status_code == 200 else None
+        except Exception:  # sem comparação na primeira publicação ou se o site estiver fora do ar
+            anterior = None
+    quedas = pendencias.queda_anormal(resumo, anterior)
+    if anterior is None:
+        log("   Comparação com o site publicado: indisponível nesta execução (publicação segue).")
+    elif quedas:
+        log(f"   BLOQUEADO: queda acima de 10% em {len(quedas)} categoria(s); o site anterior continua no ar.")
+        for aba, antes, agora_n in quedas:
+            log(f"   - {ROTULOS[aba]}: {antes} -> {agora_n}")
+        resumo_md = os.environ.get("GITHUB_STEP_SUMMARY", "")
+        if resumo_md:
+            with open(resumo_md, "a", encoding="utf-8") as f:
+                f.write("## Publicação bloqueada: queda anormal\n\n| Categoria | Publicado | Agora |\n| --- | ---: | ---: |\n")
+                f.write("".join(f"| {ROTULOS[a]} | {x} | {y} |\n" for a, x, y in quedas))
+                f.write("\nConfira a planilha. Se a queda for intencional, rode de novo com a trava liberada (entrada manual do workflow).\n")
+        if os.environ.get("LIBERAR_QUEDA", "") != "sim":
+            return 3
+        log("   Trava liberada manualmente nesta execução: publicação segue.")
+    else:
+        log("   Comparação com o site publicado: nenhuma queda acima de 10%.")
+
+    log("4. Gravação do site")
     from modelo import pagina
     import shutil
     if os.path.isdir(saida):
@@ -240,8 +280,9 @@ def main():
             f.write(f"## Geração do site · {resumo['gerado_em_texto']}\n\n| Categoria | Registros | Municípios | Sem município reconhecido |\n| --- | ---: | ---: | ---: |\n")
             for aba, d in resumo["abas"].items():
                 f.write(f"| {ROTULOS[aba]} | {d['registros']} | {d['municipios'] if d['municipios'] is not None else '–'} | {d['sem_municipio'] if d['sem_municipio'] is not None else '–'} |\n")
+            f.write("\n" + pendencias.relatorio_md(achados, ROTULOS))
 
-    log("4. Varredura de segurança dos artefatos (site, registro da execução e resumo)")
+    log("5. Varredura de segurança dos artefatos (site, registro da execução e resumo)")
     extras = [LOG_ARQUIVO, resumo_md] + [p for p in os.environ.get("VARRER_TAMBEM", "").split(os.pathsep) if p]
     conferidos, problemas = varrer([saida] + extras, protegidos, os.environ.get("SHEET_ID", ""))
     if problemas:

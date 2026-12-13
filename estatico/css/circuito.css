@@ -290,9 +290,19 @@ div.row .meta{line-height:1.45;margin-top:2px}
 .m-nota{font-size:12.5px;color:#bbb;font-style:italic;margin-top:10px;line-height:1.5}
 .m-escolha{display:flex;justify-content:space-between;width:100%;min-height:44px;align-items:center;background:none;border:0;border-top:1px solid #2a2a2a;color:#F2F2EE;font-weight:700;text-align:left;padding:6px 0}
 .m-escolha span{font-family:var(--dados);color:#F2F2EE}
-.mapa .leaflet-control-attribution{background:rgba(26,26,26,.85);color:#bbb}
-.mapa .leaflet-control-attribution a{color:#ddd}
+/* Créditos do mapa com contraste suficiente (o Leaflet carrega depois desta folha; por isso a especificidade maior) */
+.mapa .leaflet-container .leaflet-control-attribution{background:rgba(17,17,17,.92);color:#E6E6E6;font-size:11px;line-height:1.5;padding:2px 8px}
+.mapa .leaflet-container .leaflet-control-attribution a{color:#F2F2EE;text-decoration:underline;text-decoration-color:var(--vermelho)}
+/* Janelas acima dos controles de zoom e dos créditos */
+.mapa .leaflet-top,.mapa .leaflet-bottom{z-index:650}
+.mapa .leaflet-popup-pane{z-index:700}
+.mapa .leaflet-container .leaflet-bar a{background:#1a1a1a;color:#F2F2EE;border-bottom-color:#3a3a3a;width:36px;height:36px;line-height:36px}
+.mapa .leaflet-container .leaflet-bar a:hover{background:#2a2a2a}
 @media (max-width:680px){
+  .m-pop{padding:12px 12px 10px}
+  .m-lista{max-height:min(200px,34vh)}
+  .m-nome{font-size:17px}
+  .mapa .leaflet-popup-content{width:min(270px,calc(100vw - 72px))!important}
   .mapa-corpo{flex-direction:column;height:auto}
   .mapa-area{height:420px;flex:none}
   .mapa-lista{width:auto;max-height:320px;border-left:0;border-top:1px solid #2a2a2a}

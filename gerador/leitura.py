@@ -15,6 +15,17 @@ import os
 from config import ALLOWLIST
 
 ESCOPO = ["https://www.googleapis.com/auth/spreadsheets.readonly"]
+# Letra da coluna de cada campo autorizado, por aba (para o relatório de pendências citar linha e coluna).
+COLUNAS = {}
+
+
+def _letra(i):
+    s = ""
+    i += 1
+    while i:
+        i, r = divmod(i - 1, 26)
+        s = chr(65 + r) + s
+    return s
 
 
 def _tabela(valores):
@@ -69,6 +80,7 @@ def ler(xlsx=None):
             continue
         permitidas = cfg["publicar"] + cfg["calculo"]
         idx = {c: i for i, c in enumerate(cab) if c}
+        COLUNAS[aba] = {c: _letra(idx[c]) for c in permitidas if c in idx}
         ausentes += [f"{aba}: {c}" for c in permitidas if c not in idx]
         fora = [i for i, c in enumerate(cab) if c not in permitidas]
         lista = []

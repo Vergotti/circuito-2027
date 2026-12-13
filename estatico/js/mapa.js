@@ -83,6 +83,12 @@
       var k = Math.min(13, (celular ? 28 : 40) / Math.sqrt(nmax));
       function diametro(n) { return Math.round(2 * Math.max(R_MIN, k * Math.sqrt(n))); }
 
+      /* Janelas: largura limitada no celular e margens que evitam o zoom (em cima, à esquerda) e os créditos (embaixo) */
+      function POP(o) {
+        if (celular) { o.maxWidth = Math.min(o.maxWidth, window.innerWidth - 60); o.minWidth = Math.min(o.minWidth, window.innerWidth - 60); }
+        o.autoPanPaddingTopLeft = [52, 12]; o.autoPanPaddingBottomRight = [12, 30];
+        return o;
+      }
       var camadaCirculos = L.layerGroup().addTo(mapa), camadaPontos = L.layerGroup().addTo(mapa), marcaVoce = null;
 
       function selecionados() { return dados.registros.filter(function (r) { return ativos[r.c]; }); }
@@ -140,7 +146,7 @@
         Object.keys(porCoord).forEach(function (ch) {
           var g = porCoord[ch], bar = g.every(function (r) { return r.c === "bares"; });
           var p = L.circleMarker([g[0].la, g[0].lo], { radius: bar ? 5.5 : 5, weight: bar ? 2.5 : 2, color: bar ? "#D94747" : "#F2F2EE", fillColor: bar ? "#F2F2EE" : "#D94747", fillOpacity: 1 });
-          p.bindPopup(function () { return htmlPonto(g); }, { maxWidth: 300, minWidth: 240, autoPanPadding: [16, 16] });
+          p.bindPopup(function () { return htmlPonto(g); }, POP({ maxWidth: 300, minWidth: 240 }));
           p._grupo = g; camadaPontos.addLayer(p); estado.pontos.push(p);
         });
         listar();
@@ -154,7 +160,7 @@
           var html = '<div class="m-pop"><div class="m-local">Escolha o município</div><div class="m-lista">' + sob.map(function (c) {
             var m = MUN[c._cod]; return '<button type="button" class="m-escolha" data-cod="' + c._cod + '">' + esc(m[0]) + " · " + esc(m[1]) + "<span>" + totalMunicipio(c._cod).semPonto + "</span></button>";
           }).join("") + "</div></div>";
-          var pop = L.popup({ maxWidth: 300, minWidth: 220 }).setLatLng(mk.getLatLng()).setContent(html).openOn(mapa);
+          var pop = L.popup(POP({ maxWidth: 300, minWidth: 220 })).setLatLng(mk.getLatLng()).setContent(html).openOn(mapa);
           pop.getElement().querySelectorAll(".m-escolha").forEach(function (b) {
             b.addEventListener("click", function () { var c = estado.circulos.filter(function (x) { return x._cod === b.getAttribute("data-cod"); })[0]; mapa.closePopup(); popupCirculo(c); });
           });
@@ -162,7 +168,7 @@
         }
         popupCirculo(mk);
       }
-      function popupCirculo(mk) { L.popup({ maxWidth: 300, minWidth: 250, autoPanPadding: [16, 16] }).setLatLng(mk.getLatLng()).setContent(htmlMunicipio(mk._cod)).openOn(mapa); }
+      function popupCirculo(mk) { L.popup(POP({ maxWidth: 300, minWidth: 250 })).setLatLng(mk.getLatLng()).setContent(htmlMunicipio(mk._cod)).openOn(mapa); }
 
       function listar() {
         if (!lista) return;
@@ -202,14 +208,25 @@
       var botaoPerto = el.querySelector("[data-perto]");
       if (botaoPerto) botaoPerto.addEventListener("click", function () {
         if (!navigator.geolocation) { if (aviso) { aviso.textContent = "Localização indisponível neste aparelho."; aviso.hidden = false; } return; }
-        navigator.geolocation.getCurrentPosition(function (pos) {
+        if (aviso) { aviso.textContent = "Buscando sua localização…"; aviso.hidden = false; }
+        var tentativa = 0;
+        function pedir() { tentativa++; navigator.geolocation.getCurrentPosition(achou, falhou, { timeout: 20000, maximumAge: 300000, enableHighAccuracy: false }); }
+        function achou(pos) {
+          if (aviso) aviso.hidden = true;
           estado.perto = [pos.coords.latitude, pos.coords.longitude];
           if (marcaVoce) mapa.removeLayer(marcaVoce);
           marcaVoce = L.circleMarker(estado.perto, { radius: 8, color: "#F2F2EE", fillColor: "#D94747", fillOpacity: .8, weight: 2 }).addTo(mapa).bindTooltip("Você está aqui");
           mapa.setView(estado.perto, 12); listar();
-        }, function (err) {
-          if (aviso) { aviso.textContent = err.code === 1 ? "Permissão negada. Libere a localização no navegador." : "Não foi possível obter sua localização."; aviso.hidden = false; }
-        }, { timeout: 10000 });
+        }
+        function falhou(err) {
+          if (err.code !== 1 && tentativa < 2) { pedir(); return; }  /* demora ou posição indisponível: tenta mais uma vez */
+          if (aviso) {
+            aviso.textContent = err.code === 1 ? "A localização não foi autorizada. Libere o acesso à localização no navegador e toque de novo em Perto de mim."
+              : "Não foi possível obter sua localização agora. Toque de novo em Perto de mim.";
+            aviso.hidden = false;
+          }
+        }
+        pedir();
       });
 
       desenhar();
