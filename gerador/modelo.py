@@ -1,0 +1,91 @@
+"""Modelo comum das páginas (operação 2.2): cabeçalho, painéis, rodapé e barra inferior.
+
+Tudo o que leva a outra página é link (<a href>). Botões só para ações (buscar, trocar cidade).
+Os endereços seguem as URLs curtas aprovadas; páginas ainda não geradas respondem 404 nos testes.
+"""
+import html
+
+PILARES = [("explore", "Explore", "feiras/"), ("conheca", "Conheça", "conheca/"), ("leia", "Leia", "leia/"),
+           ("monitor", "Monitor", "monitor/"), ("participe", "Participe", "participe/")]
+
+RODAPE = [
+    ("Seções", [(nome, url) for _, nome, url in PILARES]),
+    ("Mapeamento", [("Lojas físicas", "lojas/"), ("Lojas online", "lojas-online/"), ("Bares de escuta", "bares-de-escuta/"), ("Mapa completo", "mapa/")]),
+    ("O Circuito", [("Sobre o Circuito", "sobre/"), ("Critérios de curadoria", "criterios-de-curadoria/"),
+                    ("Política de uso da base", "politica-de-uso-da-base/"), ("Política de privacidade", "privacidade/")]),
+]
+
+PIN = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
+       '<path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>')
+LUPA = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
+        '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>')
+
+
+def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False):
+    e = html.escape
+    def vini(classe, altura):
+        return (f'<img class="{classe}" src="{base}estatico/img/vini-70.webp" '
+                f'srcset="{base}estatico/img/vini-70.webp 1x, {base}estatico/img/vini-140.webp 2x, {base}estatico/img/vini-210.webp 3x" '
+                f'width="57" height="70" alt="" style="height:{altura}px">')
+    pilares = "".join(
+        f'<a href="{base}{url}"{" aria-current=\"page\"" if chave == ativo else ""}><span class="n" aria-hidden="true">0{i}</span>{nome}</a>'
+        for i, (chave, nome, url) in enumerate(PILARES, start=1))
+    colunas = "".join(
+        f'<div><h2>{e(t)}</h2><ul>' + "".join(f'<li><a href="{base}{u}">{e(n)}</a></li>' for n, u in links) + "</ul></div>"
+        for t, links in RODAPE)
+    robots = '<meta name="robots" content="noindex, nofollow">\n' if noindex else ""
+    desc = f'<meta name="description" content="{e(descricao)}">\n' if descricao else ""
+    return f"""<!doctype html>
+<html lang="pt-BR" data-base="{base}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{robots}{desc}<title>{e(titulo)}</title>
+<link rel="preload" href="{base}estatico/fontes/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{base}estatico/fontes/dmsans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{base}estatico/css/circuito.css">
+<link rel="icon" href="{base}estatico/img/favicon.png" type="image/png">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-head">
+<div class="mast limite">
+<a class="brand" href="{base}" aria-label="Circuito do Vinil BR, página inicial">{vini("vini", 70)}<img class="logo" src="{base}estatico/img/logo-positivo.svg" width="283" height="33" alt="Circuito do Vinil BR"></a>
+<nav class="pillars" aria-label="Navegação principal">{pilares}</nav>
+<div class="utils">
+<button class="util" id="ferramenta-cidade" type="button" aria-expanded="false" aria-controls="painel-cidade">{PIN}<span id="cidade-rotulo">Brasil todo</span> <span class="ctx">trocar cidade</span></button>
+<button class="util" id="ferramenta-busca" type="button" aria-expanded="false" aria-controls="painel-busca">{LUPA}<span>Buscar</span></button>
+</div>
+</div>
+<div class="utility-panel" id="painel-busca" hidden>
+<p class="guide"><b>Busca global</b>Busque feiras, lojas, bares de escuta, cidades e outros registros do Circuito.</p>
+<form class="searchbar" role="search" action="{base}busca/" method="get"><label class="sr-only" for="campo-busca">Busca global</label>
+<input id="campo-busca" name="q" type="search" placeholder="Feira, loja, bar de escuta, cidade, matéria" autocomplete="off"><button type="submit">Buscar</button></form>
+<div class="panel-actions"><button class="btn ghost" type="button" data-fechar-painel>Fechar busca</button></div>
+</div>
+<div class="utility-panel" id="painel-cidade" hidden>
+<p class="guide"><b>Sua cidade</b>Veja feiras e lojas a partir de um município, ou continue navegando pelo Brasil todo. A escolha não é condição para usar o Circuito.</p>
+<form class="searchbar" id="form-cidade"><label class="sr-only" for="campo-cidade">Cidade e unidade da Federação</label>
+<input id="campo-cidade" type="text" list="lista-cidades" placeholder="Digite a cidade, por exemplo Campinas, SP" autocomplete="off"><button type="submit">Aplicar</button></form>
+<datalist id="lista-cidades"></datalist>
+<p id="cidade-aviso" role="status" class="guide" style="margin:10px 0 0;font-size:14.5px"></p>
+<div class="panel-actions"><button class="btn ghost" type="button" id="cidade-brasil">Brasil todo</button><button class="btn ghost" type="button" data-fechar-painel>Fechar</button></div>
+</div>
+</header>
+<main id="conteudo">
+{conteudo}
+</main>
+<footer class="site-foot">
+<div class="limite">
+<div class="foot-top">
+<a class="foot-brand" href="{base}" aria-label="Circuito do Vinil BR, página inicial">{vini("vini", 60)}<img class="logo" src="{base}estatico/img/logo-negativo.svg" width="223" height="26" alt="Circuito do Vinil BR"></a>
+<div class="foot-cols">{colunas}</div>
+</div>
+<div class="foot-base"><span>Circuito do Vinil BR · plataforma independente de jornalismo, serviço, mapa e dados</span><a href="https://www.instagram.com/circuitodovinil/" rel="noopener">Instagram @circuitodovinil</a></div>
+</div>
+</footer>
+<nav class="bottomnav" aria-label="Navegação principal no celular">{pilares}</nav>
+<script src="{base}estatico/js/circuito.js" defer></script>
+</body>
+</html>
+"""

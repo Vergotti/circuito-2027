@@ -1,4 +1,4 @@
-"""Gerador do Circuito 2027 · operação 2.1 (gerador básico).
+"""Gerador do Circuito 2027 · operações 2.1 (gerador básico) e 2.2 (base visual).
 
 Uso:
   No GitHub Actions:  python gerador/gerar.py            (lê a planilha-mãe pela conta de serviço)
@@ -9,7 +9,7 @@ Variáveis de ambiente:
   BASE_PATH                 caminho-base do site: "/circuito-2027/" nos testes, "/" na produção
   SAIDA                     pasta do site gerado (padrão: _site)
 
-Nesta operação o site publicado é só uma página de teste com contagens agregadas.
+Nesta etapa o site publicado é só uma página de teste, já com o modelo visual comum, e contagens agregadas.
 Os registros impressos e o resumo mostram apenas contagens; nunca nomes, endereços ou textos da planilha.
 """
 import argparse
@@ -51,7 +51,7 @@ def municipios():
         base = json.load(f)
     tabela = {}
     for codigo, nome, uf, lat, lng in base["municipios"]:
-        tabela[(uf, norm(nome))] = {"codigo_ibge": codigo, "municipio": nome, "lat": lat, "lng": lng}
+        tabela[(uf, norm(nome))] = {"codigo_ibge": codigo, "municipio": nome, "uf": uf, "lat": lat, "lng": lng}
     return tabela
 
 
@@ -74,40 +74,28 @@ def enriquecer(registros, tabela):
     return sem_municipio
 
 
-def pagina(resumo, base_path):
-    teste = base_path != "/"
+def conteudo_teste(resumo):
+    """Conteúdo provisório da página de testes: amostra tipográfica e contagens agregadas."""
+    e = html.escape
     linhas = "".join(
-        f"<tr><td>{html.escape(ROTULOS[aba])}</td><td>{d['registros']}</td>"
-        f"<td>{d['municipios'] if d['municipios'] is not None else '–'}</td>"
-        f"<td>{d['sem_municipio'] if d['sem_municipio'] is not None else '–'}</td></tr>"
+        f"<tr><td>{e(ROTULOS[aba])}</td><td class='t-dados'>{d['registros']}</td>"
+        f"<td class='t-dados'>{d['municipios'] if d['municipios'] is not None else '–'}</td>"
+        f"<td class='t-dados'>{d['sem_municipio'] if d['sem_municipio'] is not None else '–'}</td></tr>"
         for aba, d in resumo["abas"].items()
     )
-    robots = '<meta name="robots" content="noindex, nofollow">\n' if teste else ""
-    return f"""<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-{robots}<title>Circuito 2027 · ambiente de testes</title>
-<style>
-body{{font:16px/1.5 system-ui,sans-serif;margin:0;padding:32px;color:#1A1A1A;background:#fff}}
-h1{{font-size:24px;margin:0 0 6px}} p{{margin:4px 0 18px;color:#6E6E6E}}
-table{{border-collapse:collapse;min-width:min(640px,100%)}}
-th,td{{text-align:left;padding:8px 12px;border-bottom:1px solid #D3DAE2}}
-th{{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#6E6E6E}}
-td+td,th+th{{text-align:right}}
-</style>
-</head>
-<body>
-<h1>Circuito 2027 · ambiente de testes</h1>
-<p>Operação 2.1 · gerador básico. Dados gerados em {html.escape(resumo['gerado_em_texto'])}. Página fora do Google (noindex).</p>
-<table>
-<thead><tr><th>Categoria</th><th>Registros</th><th>Municípios</th><th>Sem município reconhecido</th></tr></thead>
-<tbody>{linhas}</tbody>
-</table>
-</body>
-</html>
-"""
+    return f"""<section class="block limite" aria-labelledby="titulo-teste">
+<div class="sec-head"><h1 id="titulo-teste"><span class="idx" aria-hidden="true">00</span>Ambiente de testes</h1>
+<p class="desc">Operação 2.2 · base visual: tipografia, cores, cabeçalho, rodapé e navegação. Dados gerados em <span class="t-dados">{e(resumo['gerado_em_texto'])}</span>. Página fora do Google.</p></div>
+<p class="t-titulo" style="font-size:clamp(34px,4vw,56px)">O maior mapeamento do <span class="r">vinil</span> no Brasil</p>
+<p style="max-width:60ch;font-size:18px;line-height:1.62;color:var(--escuro)">Texto corrido em DM Sans. Dados, datas e informações complementares em <span class="t-dados">Space Mono</span>. Títulos e chamadas em Anton.</p>
+<p><span class="tag">Etiqueta</span> <span class="tag soft">Etiqueta clara</span> <a class="btn" href="#conteudo">Botão</a> <a class="btn ghost" href="#conteudo">Botão vazado</a> <a class="btn red" href="#conteudo">Botão vermelho</a> <a class="linkbtn" href="#conteudo">Link de ação →</a></p>
+</section>
+<section class="block tint" aria-labelledby="titulo-contagens"><div class="limite">
+<div class="sec-head"><h2 id="titulo-contagens">Contagens da planilha</h2><p class="desc">Totais por categoria, calculados na geração com o código IBGE.</p></div>
+<div style="overflow-x:auto"><table class="contagens"><thead><tr><th>Categoria</th><th>Registros</th><th>Municípios</th><th>Sem município reconhecido</th></tr></thead>
+<tbody>{linhas}</tbody></table></div>
+<style>.contagens{{border-collapse:collapse;width:min(680px,100%);background:var(--branco)}}.contagens th,.contagens td{{text-align:left;padding:10px 14px;border-bottom:1px solid var(--linha)}}.contagens th{{font-family:var(--dados);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--escuro)}}.contagens td+td,.contagens th+th{{text-align:right}}</style>
+</div></section>"""
 
 
 def main():
@@ -150,12 +138,26 @@ def main():
         log(f"   {ROTULOS[aba]}: {len(lista)} registros" + (f", {sem_municipio[aba]} sem município reconhecido" if tem_mun else ""))
 
     log("3. Gravação do site")
+    from modelo import pagina
+    import shutil
+    if os.path.isdir(saida):
+        shutil.rmtree(saida)
+    shutil.copytree(os.path.join(RAIZ, "estatico"), os.path.join(saida, "estatico"))
     os.makedirs(os.path.join(saida, "dados"), exist_ok=True)
+    teste = base_path != "/"
     with open(os.path.join(saida, "index.html"), "w", encoding="utf-8") as f:
-        f.write(pagina(resumo, base_path))
+        f.write(pagina(base_path, "Circuito do Vinil BR · ambiente de testes", conteudo_teste(resumo), noindex=teste))
+    # Lista de municípios com registro, para o painel de cidade (dado agregado, sem registro individual)
+    tabela_ibge = {v["codigo_ibge"]: v for v in municipios().values()}
+    codigos = sorted({r["_ibge"] for lista in registros.values() for r in lista if "_ibge" in r})
+    cidades = sorted(({"nome": tabela_ibge[c]["municipio"], "uf": tabela_ibge[c].get("uf", ""), "ibge": c} for c in codigos),
+                     key=lambda c: (norm(c["nome"]), c["uf"]))
+    with open(os.path.join(saida, "dados", "cidades.json"), "w", encoding="utf-8") as f:
+        json.dump(cidades, f, ensure_ascii=False, separators=(",", ":"))
+    log(f"   Páginas: 1 · arquivos estáticos copiados · municípios no painel de cidade: {len(cidades)}")
     with open(os.path.join(saida, "dados", "resumo.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in resumo.items() if k != "gerado_em_texto"}, f, ensure_ascii=False, indent=1)
-    if base_path == "/":
+    if not teste:
         with open(os.path.join(saida, "robots.txt"), "w", encoding="utf-8") as f:
             f.write("User-agent: *\nAllow: /\n")
 

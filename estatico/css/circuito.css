@@ -1,0 +1,132 @@
+/* Circuito do Vinil BR 2027 · base visual (operação 2.2)
+   Fonte: projeto gráfico da homepage, Estudo B v2.1, e decisões aprovadas em 11/12/2026.
+   Ajustes aprovados: #C83E3E em textos pequenos e botões com letra branca; #6E6E6E no cinza de texto;
+   letras de no mínimo 11 px; alvos de toque de 44 px; fonte reserva ajustada à Anton; links no lugar de botões. */
+
+/* Fontes servidas pelo próprio site; o navegador baixa só o subconjunto necessário. */
+@font-face{font-family:"Anton";font-style:normal;font-weight:400;font-display:swap;src:url(../fontes/anton-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Anton";font-style:normal;font-weight:400;font-display:swap;src:url(../fontes/anton-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:400 900;font-display:swap;src:url(../fontes/dmsans-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:400 900;font-display:swap;src:url(../fontes/dmsans-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Space Mono";font-style:normal;font-weight:400;font-display:swap;src:url(../fontes/spacemono-400-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Space Mono";font-style:normal;font-weight:400;font-display:swap;src:url(../fontes/spacemono-400-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Space Mono";font-style:normal;font-weight:700;font-display:swap;src:url(../fontes/spacemono-700-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Space Mono";font-style:normal;font-weight:700;font-display:swap;src:url(../fontes/spacemono-700-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Fonte reserva com as medidas da Anton (largura, ascendente e descendente), para os títulos não
+   quebrarem nem estourarem antes de a Anton carregar. Valores calculados sobre as métricas da Arial Bold. */
+@font-face{font-family:"Anton Reserva";src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Helvetica Bold");font-weight:400;size-adjust:69.4%;ascent-override:169.5%;descent-override:47.4%;line-gap-override:0%}
+
+:root{
+  --azul:#D3DAE2;--vermelho:#D94747;--branco:#FFFFFF;--cinza:#888888;--escuro:#2A2A2A;--preto:#1A1A1A;
+  --vermelho-texto:#C83E3E;--cinza-texto:#6E6E6E;
+  --linha:rgba(42,42,42,.18);--linha-forte:rgba(42,42,42,.45);--azul-claro:rgba(211,218,226,.42);--azul-medio:rgba(211,218,226,.72);
+  --titulo:"Anton","Anton Reserva",Impact,sans-serif;--texto:"DM Sans",system-ui,sans-serif;--dados:"Space Mono",ui-monospace,monospace;
+  --largura:1440px;--margem:40px;--barra-inferior:0px
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--branco);color:var(--preto);font-family:var(--texto);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:var(--barra-inferior)}
+img{max-width:100%;height:auto}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--vermelho-texto);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pular{position:absolute;left:8px;top:-60px;z-index:100;background:var(--preto);color:var(--branco);padding:12px 16px;font-weight:900;text-decoration:none}
+.pular:focus{top:8px}
+.limite{max-width:var(--largura);margin:0 auto}
+
+/* Tipografia */
+.t-titulo{font-family:var(--titulo);font-weight:400;text-transform:uppercase;line-height:1.02;margin:0}
+.t-dados{font-family:var(--dados)}
+.r{color:var(--vermelho)}
+
+/* Cabeçalho: identidade e pilares primeiro, ferramentas em segundo plano */
+.site-head{background:var(--branco);border-bottom:3px solid var(--preto)}
+.mast{display:flex;align-items:center;gap:30px;padding:16px var(--margem) 14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:13px;padding:2px;min-height:44px;text-decoration:none}
+.brand .vini{height:70px;width:auto;display:block}
+.brand .logo{height:33px;width:auto;display:block}
+.pillars{margin-left:auto;display:flex;gap:2px;flex-wrap:wrap}
+.pillars a{display:block;min-height:50px;padding:6px 13px;font-weight:900;font-size:15.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--preto);text-decoration:none;border-bottom:4px solid transparent}
+.pillars a:hover,.pillars a[aria-current="page"]{border-bottom-color:var(--vermelho)}
+.pillars .n,.bottomnav .n{font-family:var(--dados);font-weight:700;font-size:11px;color:var(--vermelho-texto);display:block;letter-spacing:.12em;text-align:left}
+.utils{display:flex;align-items:center;gap:4px;border-left:1px solid var(--linha);padding-left:14px}
+.util{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 10px;background:none;border:0;font-weight:700;font-size:13.5px;color:var(--escuro)}
+.util:hover{color:var(--preto)}
+.util svg{width:16px;height:16px;flex:none}
+.util .ctx{font-family:var(--dados);font-weight:400;font-size:11px;color:var(--cinza-texto)}
+.util[aria-expanded="true"]{color:var(--vermelho-texto)}
+.utility-panel{border-top:1px solid var(--linha);background:var(--azul-claro);padding:20px var(--margem) 24px}
+.utility-panel[hidden]{display:none}
+.utility-panel .guide{font-size:16.5px;line-height:1.5;margin:0 0 14px;max-width:72ch;color:var(--preto)}
+.utility-panel .guide b{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:20px;letter-spacing:.02em;display:block;margin-bottom:4px}
+.searchbar{display:flex;max-width:760px;border:2px solid var(--preto);background:var(--branco)}
+.searchbar input{flex:1;min-width:0;border:0;padding:13px 16px;font:inherit;font-size:16px;background:transparent;color:var(--preto)}
+.searchbar input::placeholder{color:var(--cinza-texto)}
+.searchbar button{border:0;background:var(--vermelho-texto);color:var(--branco);font-weight:900;padding:0 26px;min-height:50px;text-transform:uppercase;letter-spacing:.05em}
+.panel-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+
+/* Botões e links de ação */
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:45px;padding:10px 19px;border:1px solid var(--preto);background:var(--preto);color:var(--branco);font-weight:900;font-size:14px;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--preto)}
+.btn.red{background:var(--vermelho-texto);border-color:var(--vermelho-texto);color:var(--branco)}
+.btn:hover{opacity:.88}
+.linkbtn{color:var(--vermelho-texto);font-weight:900;font-size:14px;min-height:44px;display:inline-flex;align-items:center;padding:6px 2px;text-decoration:none}
+.linkbtn:hover{text-decoration:underline}
+.tag{display:inline-block;font-family:var(--dados);font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;background:var(--vermelho-texto);color:var(--branco);padding:3px 8px}
+.tag.soft{background:var(--azul);color:var(--preto)}
+
+/* Títulos de seção */
+.block{padding:42px var(--margem) 14px}
+.block.tint{background:var(--azul-claro)}
+.sec-head{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;border-bottom:3px solid var(--preto);padding-bottom:13px;margin-bottom:24px}
+.sec-head h1,.sec-head h2{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:46px;line-height:1;margin:0}
+.sec-head .idx{font-family:var(--dados);font-weight:700;color:var(--vermelho);font-size:17px;letter-spacing:.1em;margin-right:14px;vertical-align:9px}
+.sec-head .desc{flex:1 0 100%;margin:4px 0 0;color:var(--escuro);font-size:15.5px;line-height:1.55;max-width:78ch}
+
+/* Rodapé */
+.site-foot{margin-top:46px;background:var(--preto);color:var(--branco);padding:36px var(--margem) 30px}
+.foot-top{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-start}
+.foot-brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.foot-brand .vini{height:60px;width:auto}
+.foot-brand .logo{height:26px;width:auto}
+.foot-cols{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:28px;margin-left:auto}
+.foot-cols h2{font-family:var(--dados);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--azul);margin:0 0 10px;font-weight:700}
+.foot-cols ul{list-style:none;margin:0;padding:0}
+.foot-cols a{display:flex;align-items:center;color:var(--branco);min-height:44px;font-size:14.5px;text-decoration:none}
+.foot-cols a:hover{color:var(--vermelho);text-decoration:underline}
+.foot-base{border-top:1px solid rgba(255,255,255,.22);margin-top:28px;padding-top:8px;display:flex;gap:4px 16px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-family:var(--dados);font-size:11px;color:var(--azul);line-height:1.6}
+.foot-base a{color:var(--azul);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.foot-base a:hover{text-decoration:underline}
+.bottomnav{display:none}
+
+/* Larguras intermediárias (no protótipo: consultas de contêiner; aqui, pela largura da tela) */
+@media (max-width:1080px){
+  .pillars a{padding:6px 9px;font-size:14px}
+  .utils{border-left:0;padding-left:0}
+}
+/* Celular: 390 px e telas estreitas */
+@media (max-width:680px){
+  :root{--margem:18px;--barra-inferior:calc(60px + env(safe-area-inset-bottom,0px))}
+  .mast{padding:12px var(--margem) 10px;gap:10px}
+  .brand .vini{height:54px}
+  .brand .logo{height:24px}
+  .pillars{display:none}
+  .utils{width:100%;border-top:1px solid var(--linha);padding:4px 0 0;justify-content:space-between}
+  .util{padding:8px 4px;font-size:13px}
+  .utility-panel{padding:18px}
+  .searchbar button{padding:0 16px}
+  .block{padding:32px var(--margem) 8px}
+  .sec-head h1,.sec-head h2{font-size:36px}
+  .sec-head .idx{font-size:14px;vertical-align:6px;margin-right:10px}
+  .site-foot{padding:28px var(--margem) 22px}
+  .foot-cols{grid-template-columns:1fr 1fr;margin-left:0}
+  /* Barra inferior fixa na tela, com espaço reservado no fim da página (decisão aprovada) */
+  .bottomnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--branco);border-top:2px solid var(--preto);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .bottomnav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;padding:7px 2px;font-weight:900;font-size:11.5px;text-transform:uppercase;color:var(--preto);text-decoration:none;text-align:center}
+  .bottomnav .n{text-align:center;margin-bottom:2px}
+  .bottomnav a[aria-current="page"]{box-shadow:inset 0 3px 0 var(--vermelho)}
+  .bottomnav a:active{background:var(--azul)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media print{.utils,.utility-panel,.bottomnav{display:none!important}body{padding-bottom:0}}
