@@ -2,6 +2,12 @@ name: Gerar e publicar o site (testes)
 
 on:
   workflow_dispatch:
+    inputs:
+      liberar_queda:
+        description: "Publicar mesmo com queda acima de 10% (só se a queda for intencional)"
+        type: choice
+        options: ["nao", "sim"]
+        default: "nao"
   schedule:
     - cron: "10 3 * * *"   # 00h10 em Brasília
   push:
@@ -37,6 +43,8 @@ jobs:
           BASE_PATH: /circuito-2027/
           SAIDA: _site
           LOG_ARQUIVO: ${{ runner.temp }}/gerar.log
+          SITE_URL: https://vergotti.github.io/circuito-2027/
+          LIBERAR_QUEDA: ${{ github.event.inputs.liberar_queda || 'nao' }}
         run: python gerador/gerar.py
       - name: Preparar o pacote do site
         uses: actions/upload-pages-artifact@v5
