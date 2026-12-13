@@ -45,6 +45,7 @@ jobs:
           LOG_ARQUIVO: ${{ runner.temp }}/gerar.log
           SITE_URL: https://vergotti.github.io/circuito-2027/
           LIBERAR_QUEDA: ${{ github.event.inputs.liberar_queda || 'nao' }}
+          PAGINA_COMPONENTES: sim  # só no repositório de desenvolvimento; não copiar para produção
         run: python gerador/gerar.py
       - name: Preparar o pacote do site
         uses: actions/upload-pages-artifact@v5
