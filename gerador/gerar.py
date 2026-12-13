@@ -74,8 +74,8 @@ def enriquecer(registros, tabela):
     return sem_municipio
 
 
-def conteudo_teste(resumo):
-    """Conteúdo provisório da página de testes: amostra tipográfica e contagens agregadas."""
+def conteudo_teste(resumo, com_componentes):
+    """Página inicial do ambiente de testes: contagens agregadas e acesso à página de componentes."""
     e = html.escape
     linhas = "".join(
         f"<tr><td>{e(ROTULOS[aba])}</td><td class='t-dados'>{d['registros']}</td>"
@@ -83,12 +83,11 @@ def conteudo_teste(resumo):
         f"<td class='t-dados'>{d['sem_municipio'] if d['sem_municipio'] is not None else '–'}</td></tr>"
         for aba, d in resumo["abas"].items()
     )
+    acesso = '<p><a class="linkbtn" href="componentes/">Página de componentes →</a></p>' if com_componentes else ""
     return f"""<section class="block limite" aria-labelledby="titulo-teste">
 <div class="sec-head"><h1 id="titulo-teste"><span class="idx" aria-hidden="true">00</span>Ambiente de testes</h1>
-<p class="desc">Operações 2.2 a 2.4 · base visual, componentes e mapa. Dados gerados em <span class="t-dados">{e(resumo['gerado_em_texto'])}</span>. Página fora do Google.</p></div>
-<p class="t-titulo" style="font-size:clamp(34px,4vw,56px)">O maior mapeamento do <span class="r">vinil</span> no Brasil</p>
-<p style="max-width:60ch;font-size:18px;line-height:1.62;color:var(--escuro)">Texto corrido em DM Sans. Dados, datas e informações complementares em <span class="t-dados">Space Mono</span>. Títulos e chamadas em Anton.</p>
-<p><span class="tag">Etiqueta</span> <span class="tag soft">Etiqueta clara</span> <a class="btn" href="#conteudo">Botão</a> <a class="btn ghost" href="#conteudo">Botão vazado</a> <a class="btn red" href="#conteudo">Botão vermelho</a> <a class="linkbtn" href="#conteudo">Link de ação →</a></p>
+<p class="desc">Dados gerados em <span class="t-dados">{e(resumo['gerado_em_texto'])}</span>. Página fora do Google.</p></div>
+{acesso}
 </section>
 <section class="block tint" aria-labelledby="titulo-contagens"><div class="limite">
 <div class="sec-head"><h2 id="titulo-contagens">Contagens da planilha</h2><p class="desc">Totais por categoria, calculados na geração com o código IBGE.</p></div>
@@ -96,6 +95,31 @@ def conteudo_teste(resumo):
 <tbody>{linhas}</tbody></table></div>
 <style>.contagens{{border-collapse:collapse;width:min(680px,100%);background:var(--branco)}}.contagens th,.contagens td{{text-align:left;padding:10px 14px;border-bottom:1px solid var(--linha)}}.contagens th{{font-family:var(--dados);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--escuro)}}.contagens td+td,.contagens th+th{{text-align:right}}</style>
 </div></section>"""
+
+
+CORES = [("--preto", "#1A1A1A", "Fundo escuro, texto principal"), ("--escuro", "#2A2A2A", "Texto secundário"),
+         ("--vermelho", "#D94747", "Destaques, botões e marcas"), ("--vermelho-texto", "#C83E3E", "Vermelho para texto (contraste)"),
+         ("--azul", "#D3DAE2", "Faixas claras"), ("--cinza", "#888888", "Elementos gráficos"),
+         ("--cinza-texto", "#6E6E6E", "Cinza para texto (contraste)"), ("--branco", "#FFFFFF", "Fundo claro")]
+
+
+def conteudo_base_visual():
+    """Referência da base visual aprovada na 2.2: tipografia, cores, botões e etiquetas (sem elemento novo)."""
+    cores = "".join(
+        f'<li style="display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linha)">'
+        f'<span aria-hidden="true" style="width:44px;height:44px;flex:none;background:var({v});border:1px solid var(--linha-forte)"></span>'
+        f'<span><span class="t-dados">{v} · {h}</span><br>{u}</span></li>' for v, h, u in CORES)
+    return f"""<section class="block limite" aria-labelledby="titulo-componentes-pagina">
+<div class="sec-head"><h1 id="titulo-componentes-pagina"><span class="idx" aria-hidden="true">2.6</span>Página de componentes</h1>
+<p class="desc">Conferência dos componentes aprovados nas operações 2.2 a 2.5, com dados reais da planilha. Existe só no ambiente de desenvolvimento, fora da navegação e do Google. Cabeçalho, painéis de cidade e busca, rodapé e barra inferior do celular estão nesta própria página.</p></div>
+<h2 class="t-titulo" style="font-size:25px;margin:8px 0 10px">Tipografia · referência: homepage e wireframe v2.1</h2>
+<p class="t-titulo" style="font-size:clamp(34px,4vw,56px)">O maior mapeamento do <span class="r">vinil</span> no Brasil</p>
+<p style="max-width:60ch;font-size:18px;line-height:1.62;color:var(--escuro)">Texto corrido em DM Sans. Dados, datas e informações complementares em <span class="t-dados">Space Mono</span>. Títulos e chamadas em Anton.</p>
+<h2 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Cores · referência: paleta aprovada</h2>
+<ul style="list-style:none;margin:0;padding:0;max-width:520px">{cores}</ul>
+<h2 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Botões e etiquetas</h2>
+<p><span class="tag">Etiqueta</span> <span class="tag soft">Etiqueta clara</span> <a class="btn" href="#conteudo">Botão</a> <a class="btn ghost" href="#conteudo">Botão vazado</a> <a class="btn red" href="#conteudo">Botão vermelho</a> <a class="linkbtn" href="#conteudo">Link de ação →</a></p>
+</section>"""
 
 
 def conteudo_componentes(base, registros, tabela_ibge):
@@ -123,26 +147,27 @@ def conteudo_componentes(base, registros, tabela_ibge):
     top5 = [(c.NOME_UF.get(uf, uf), "", str(n)) for uf, n in sorted(feiras_uf.items(), key=lambda x: (-x[1], x[0]))[:5]]
 
     return f"""<section class="block limite" aria-labelledby="titulo-componentes">
-<div class="sec-head"><h2 id="titulo-componentes"><span class="idx" aria-hidden="true">2.3</span>Componentes</h2>
+<div class="sec-head"><h2 id="titulo-componentes"><span class="idx" aria-hidden="true">2.3</span>Componentes de lista e ficha</h2>
 <p class="desc">Amostra com dados reais da planilha. Os links das fichas ainda respondem 404: as páginas individuais entram na etapa 3. Os endereços das fichas são provisórios até a coluna de ID estável.</p></div>
 {c.trilha(base, [("Início", ""), ("Conheça", "conheca/"), ("Lojas físicas", "lojas/"), (lojas[0]["Nome"] if lojas else "Loja", None)])}
-<h3 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Linha de feira · Explore</h3>
+<h3 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Linha de feira com selo de data · referência: Explore</h3>
 <div class="rows">{feiras_html}</div>
-<h3 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Linhas de registro · Conheça</h3>
+<h3 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Linhas de registro e etiquetas · referência: Conheça v1.6</h3>
 <div class="rows">{"".join(c.linha_registro(base, "Lojas", r) for r in lojas)}{c.linha_registro(base, "Bares de Escuta", bar)}{c.linha_registro(base, "Lojas Online", online)}</div>
-<h3 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Linha de loja com iniciais · homepage</h3>
+<h3 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Linha de loja com iniciais · referência: homepage</h3>
 <div class="rows">{"".join(c.linha_loja_iniciais(base, r) for r in lojas[:2])}</div>
-<h3 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Filtros ativos e estado vazio</h3>
+<h3 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Trilha, filtros ativos e estado vazio · referência: Conheça e Explore</h3>
 {c.filtros_ativos(base, [("Estado: SP", "lojas/"), ("Cidade: Campinas, SP", "lojas/?estado=SP")], "lojas/")}
 <div style="margin-top:16px">{c.estado_vazio(base, "Nenhum registro com esses filtros", "Troque a cidade, limpe a busca ou indique o lugar que falta.", [("Limpar filtros", "lojas/"), ("Indicar um lugar", "participe/novo-registro/")])}</div>
 </section>
 <section class="block tint" aria-label="Fichas"><div class="limite">
+<h2 class="t-titulo" style="font-size:25px;margin:0 0 18px">Fichas · referência: Conheça</h2>
 {c.ficha(base, "Lojas", lojas[0], "Loja física") if lojas else ""}
 <hr style="border:0;border-top:3px solid var(--preto);margin:36px 0">
 {c.ficha(base, "Organizadores", org, "Organizador")}
 </div></section>
 <section class="block limite" aria-labelledby="titulo-rankings">
-<div class="sec-head"><h2 id="titulo-rankings">Rankings</h2><p class="desc">Dez posições iniciais. Estados: VER MAIS mostra a lista completa. Cidades: mais dez por clique. VER MENOS volta às dez iniciais.</p></div>
+<div class="sec-head"><h2 id="titulo-rankings">Rankings · referência: Monitor v2.2</h2><p class="desc">Dez posições iniciais. Estados: VER MAIS mostra a lista completa. Cidades: mais dez por clique. VER MENOS volta às dez iniciais.</p></div>
 <h3 class="t-titulo" style="font-size:25px;margin:0 0 14px">Lojas por estado</h3>
 {c.barras("ranking-lojas-uf", linhas_uf, total)}
 <h3 class="t-titulo" style="font-size:25px;margin:34px 0 14px">Lojas por cidade</h3>
@@ -155,7 +180,7 @@ def conteudo_componentes(base, registros, tabela_ibge):
 def conteudo_mapa():
     import componentes as c
     return f"""<section class="block limite" aria-labelledby="titulo-mapa">
-<div class="sec-head"><h2 id="titulo-mapa"><span class="idx" aria-hidden="true">2.4</span>Mapa</h2>
+<div class="sec-head"><h2 id="titulo-mapa"><span class="idx" aria-hidden="true">2.4</span>Mapa · referência: Explore e homepage</h2>
 <p class="desc">Módulo cartográfico único, com dados reais. Primeiro, o Mapa completo: filtros por categoria, lista lateral e Perto de mim. Depois, o bloco da homepage: zoom pela roda do mouse só após um clique; no celular, dois dedos.</p></div>
 {c.bloco_mapa("completo", titulo="Mapa completo do Circuito")}
 <h3 class="t-titulo" style="font-size:25px;margin:34px 0 14px">Bloco da homepage</h3>
@@ -227,14 +252,21 @@ def main():
         except Exception as ex:  # primeira publicação ou site fora do ar
             motivo = f"falha ao ler o resumo publicado ({type(ex).__name__})"
     quedas = pendencias.queda_anormal(resumo, anterior)
+    data_anterior = "data não informada"
+    if anterior and anterior.get("gerado_em"):
+        try:
+            from datetime import datetime as _dt
+            data_anterior = _dt.fromisoformat(anterior["gerado_em"]).strftime("%d/%m/%Y, %Hh%M")
+        except ValueError:
+            pass
     liberada = os.environ.get("LIBERAR_QUEDA", "") == "sim"
     md = ["## Trava de queda anormal\n"]
     if anterior is None:
         log(f"   Comparação com o site publicado: indisponível ({motivo}); publicação segue.")
         md.append(f"**Comparação indisponível nesta execução** ({motivo}). Publicação segue, como previsto no plano.\n")
     else:
-        log(f"   Comparação com o site publicado (gerado em {anterior.get('gerado_em_texto', '?')}): realizada.")
-        md.append(f"Comparação realizada com o site publicado (gerado em {anterior.get('gerado_em_texto', '?')}). Limite: queda de 10% em categorias com 10 registros ou mais.\n\n")
+        log(f"   Comparação com o site publicado (gerado em {data_anterior}): realizada.")
+        md.append(f"Comparação realizada com o site publicado (gerado em {data_anterior}). Limite: queda de 10% em categorias com 10 registros ou mais.\n\n")
         md.append("| Categoria | Publicado | Agora | Variação | Situação |\n| --- | ---: | ---: | ---: | --- |\n")
         travadas = {a for a, _, _ in quedas}
         todas = list(resumo["abas"]) + [a for a in anterior.get("abas", {}) if a not in resumo["abas"]]
@@ -285,10 +317,19 @@ def main():
     with open(os.path.join(saida, "dados", "mapa.json"), "w", encoding="utf-8") as f:
         json.dump(dados_mapa, f, ensure_ascii=False, separators=(",", ":"))
     log(f"   Mapa: {cont_mapa['pontos']} pontos exatos · {cont_mapa['municipio']} registros no círculo do município · {cont_mapa['fora']} fora do mapa (feiras realizadas ou passadas)")
+    # Página de componentes: só no desenvolvimento (PAGINA_COMPONENTES=sim e endereço de testes); nunca em produção.
+    com_componentes = os.environ.get("PAGINA_COMPONENTES", "") == "sim" and teste
     with open(os.path.join(saida, "index.html"), "w", encoding="utf-8") as f:
-        f.write(pagina(base_path, "Circuito do Vinil BR · ambiente de testes",
-                       conteudo_teste(resumo) + conteudo_componentes(base_path, registros, tabela_ibge) + conteudo_mapa(), noindex=teste, mapa=True))
-    log(f"   Páginas: 1 · arquivos estáticos copiados · municípios no painel de cidade: {len(cidades)}")
+        f.write(pagina(base_path, "Circuito do Vinil BR · ambiente de testes", conteudo_teste(resumo, com_componentes), noindex=teste))
+    paginas = 1
+    if com_componentes:
+        os.makedirs(os.path.join(saida, "componentes"), exist_ok=True)
+        with open(os.path.join(saida, "componentes", "index.html"), "w", encoding="utf-8") as f:
+            f.write(pagina(base_path, "Página de componentes · Circuito do Vinil BR (desenvolvimento)",
+                           conteudo_base_visual() + conteudo_componentes(base_path, registros, tabela_ibge) + conteudo_mapa(),
+                           noindex=True, mapa=True))
+        paginas += 1
+    log(f"   Páginas: {paginas} ({'com' if com_componentes else 'sem'} página de componentes) · arquivos estáticos copiados · municípios no painel de cidade: {len(cidades)}")
     with open(os.path.join(saida, "dados", "resumo.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in resumo.items() if k != "gerado_em_texto"}, f, ensure_ascii=False, indent=1)
     if not teste:
