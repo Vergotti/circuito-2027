@@ -65,3 +65,43 @@
 
   rotulo();
 })();
+
+/* Componentes (operação 2.3): VER MAIS / VER MENOS e Compartilhar */
+(function () {
+  "use strict";
+  document.querySelectorAll(".ver-mais").forEach(function (botao) {
+    var bloco = document.getElementById(botao.getAttribute("aria-controls"));
+    if (!bloco) return;
+    var linhas = Array.prototype.slice.call(bloco.querySelectorAll(".barrow"));
+    var inicial = parseInt(botao.getAttribute("data-inicial"), 10) || 10;
+    var passo = parseInt(botao.getAttribute("data-passo"), 10) || 0;
+    var visiveis = inicial;
+    function aplicar() {
+      linhas.forEach(function (l, i) { l.hidden = i >= visiveis; });
+      var tudo = visiveis >= linhas.length;
+      botao.textContent = tudo ? "Ver menos" : "Ver mais";
+      botao.setAttribute("aria-expanded", String(visiveis > inicial));
+    }
+    botao.addEventListener("click", function () {
+      if (visiveis >= linhas.length) {
+        visiveis = inicial;
+        aplicar();
+        bloco.scrollIntoView({ block: "nearest" });
+      } else {
+        var anterior = visiveis;
+        visiveis = passo ? Math.min(linhas.length, visiveis + passo) : linhas.length;
+        aplicar();
+        var primeira = linhas[anterior];  /* leva o foco à primeira linha nova, para quem usa teclado ou leitor de tela */
+        if (primeira) { primeira.setAttribute("tabindex", "-1"); primeira.focus({ preventScroll: true }); }
+      }
+    });
+    aplicar();
+  });
+  document.querySelectorAll("[data-compartilhar]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var dados = { title: document.title, url: location.href };
+      if (navigator.share) { navigator.share(dados).catch(function () {}); return; }
+      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () { b.textContent = "Link copiado"; });
+    });
+  });
+})();

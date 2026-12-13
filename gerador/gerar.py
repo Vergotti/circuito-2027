@@ -85,7 +85,7 @@ def conteudo_teste(resumo):
     )
     return f"""<section class="block limite" aria-labelledby="titulo-teste">
 <div class="sec-head"><h1 id="titulo-teste"><span class="idx" aria-hidden="true">00</span>Ambiente de testes</h1>
-<p class="desc">Operação 2.2 · base visual: tipografia, cores, cabeçalho, rodapé e navegação. Dados gerados em <span class="t-dados">{e(resumo['gerado_em_texto'])}</span>. Página fora do Google.</p></div>
+<p class="desc">Operações 2.2 e 2.3 · base visual e componentes. Dados gerados em <span class="t-dados">{e(resumo['gerado_em_texto'])}</span>. Página fora do Google.</p></div>
 <p class="t-titulo" style="font-size:clamp(34px,4vw,56px)">O maior mapeamento do <span class="r">vinil</span> no Brasil</p>
 <p style="max-width:60ch;font-size:18px;line-height:1.62;color:var(--escuro)">Texto corrido em DM Sans. Dados, datas e informações complementares em <span class="t-dados">Space Mono</span>. Títulos e chamadas em Anton.</p>
 <p><span class="tag">Etiqueta</span> <span class="tag soft">Etiqueta clara</span> <a class="btn" href="#conteudo">Botão</a> <a class="btn ghost" href="#conteudo">Botão vazado</a> <a class="btn red" href="#conteudo">Botão vermelho</a> <a class="linkbtn" href="#conteudo">Link de ação →</a></p>
@@ -96,6 +96,60 @@ def conteudo_teste(resumo):
 <tbody>{linhas}</tbody></table></div>
 <style>.contagens{{border-collapse:collapse;width:min(680px,100%);background:var(--branco)}}.contagens th,.contagens td{{text-align:left;padding:10px 14px;border-bottom:1px solid var(--linha)}}.contagens th{{font-family:var(--dados);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--escuro)}}.contagens td+td,.contagens th+th{{text-align:right}}</style>
 </div></section>"""
+
+
+def conteudo_componentes(base, registros, tabela_ibge):
+    """Amostra dos componentes da operação 2.3 com dados reais (só campos da allowlist)."""
+    import collections
+    import componentes as c
+
+    hoje = datetime.datetime.now(FUSO).date().isoformat()
+    proximas = sorted((r for r in registros["Feiras"] if r.get("Tipo") == "Proxima" and r.get("Data", "")[:10] >= hoje),
+                      key=lambda r: (r["Data"], r["Nome do Evento"]))[:3]
+    feiras_html = "".join(c.linha_feira(base, r) for r in proximas) or c.estado_vazio(
+        base, "Nenhuma feira próxima", "Não há feiras com data futura na planilha neste momento.", [("Ver o Explore", "feiras/")])
+    lojas = [r for r in registros["Lojas"] if r.get("Instagram") and r.get("Endereço")][:3]
+    bar = next((r for r in registros["Bares de Escuta"] if r.get("Instagram")), registros["Bares de Escuta"][0])
+    online = next((r for r in registros["Lojas Online"] if r.get("Site")), registros["Lojas Online"][0])
+    org = next((r for r in registros["Organizadores"] if r.get("Bio")), registros["Organizadores"][0])
+
+    por_uf = collections.Counter(r.get("Estado", "") for r in registros["Lojas"])
+    total = sum(por_uf.values())
+    linhas_uf = [(c.NOME_UF.get(uf, uf).upper(), "", n) for uf, n in sorted(por_uf.items(), key=lambda x: (-x[1], x[0]))]
+    por_cidade = collections.Counter(r["_ibge"] for r in registros["Lojas"] if "_ibge" in r)
+    linhas_cid = [(f"{tabela_ibge[k]['municipio']} · {tabela_ibge[k]['uf']}", "", n)
+                  for k, n in sorted(por_cidade.items(), key=lambda x: (-x[1], tabela_ibge[x[0]]["municipio"]))]
+    feiras_uf = collections.Counter(r.get("Estado", "") for r in registros["Feiras"])
+    top5 = [(c.NOME_UF.get(uf, uf), "", str(n)) for uf, n in sorted(feiras_uf.items(), key=lambda x: (-x[1], x[0]))[:5]]
+
+    return f"""<section class="block limite" aria-labelledby="titulo-componentes">
+<div class="sec-head"><h2 id="titulo-componentes"><span class="idx" aria-hidden="true">2.3</span>Componentes</h2>
+<p class="desc">Amostra com dados reais da planilha. Os links das fichas ainda respondem 404: as páginas individuais entram na etapa 3. Os endereços das fichas são provisórios até a coluna de ID estável.</p></div>
+{c.trilha(base, [("Início", ""), ("Conheça", "conheca/"), ("Lojas físicas", "lojas/"), (lojas[0]["Nome"] if lojas else "Loja", None)])}
+<h3 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Linha de feira · Explore</h3>
+<div class="rows">{feiras_html}</div>
+<h3 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Linhas de registro · Conheça</h3>
+<div class="rows">{"".join(c.linha_registro(base, "Lojas", r) for r in lojas)}{c.linha_registro(base, "Bares de Escuta", bar)}{c.linha_registro(base, "Lojas Online", online)}</div>
+<h3 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Linha de loja com iniciais · homepage</h3>
+<div class="rows">{"".join(c.linha_loja_iniciais(base, r) for r in lojas[:2])}</div>
+<h3 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Filtros ativos e estado vazio</h3>
+{c.filtros_ativos(base, [("Estado: SP", "lojas/"), ("Cidade: Campinas, SP", "lojas/?estado=SP")], "lojas/")}
+<div style="margin-top:16px">{c.estado_vazio(base, "Nenhum registro com esses filtros", "Troque a cidade, limpe a busca ou indique o lugar que falta.", [("Limpar filtros", "lojas/"), ("Indicar um lugar", "participe/novo-registro/")])}</div>
+</section>
+<section class="block tint" aria-label="Fichas"><div class="limite">
+{c.ficha(base, "Lojas", lojas[0], "Loja física") if lojas else ""}
+<hr style="border:0;border-top:3px solid var(--preto);margin:36px 0">
+{c.ficha(base, "Organizadores", org, "Organizador")}
+</div></section>
+<section class="block limite" aria-labelledby="titulo-rankings">
+<div class="sec-head"><h2 id="titulo-rankings">Rankings</h2><p class="desc">Dez posições iniciais. Estados: VER MAIS mostra a lista completa. Cidades: mais dez por clique. VER MENOS volta às dez iniciais.</p></div>
+<h3 class="t-titulo" style="font-size:25px;margin:0 0 14px">Lojas por estado</h3>
+{c.barras("ranking-lojas-uf", linhas_uf, total)}
+<h3 class="t-titulo" style="font-size:25px;margin:34px 0 14px">Lojas por cidade</h3>
+{c.barras("ranking-lojas-cidade", linhas_cid, total, passo=10)}
+<h3 class="t-titulo" style="font-size:25px;margin:34px 0 14px">Top 5 · feiras por estado</h3>
+<div style="max-width:420px">{c.lista_ranking(top5)}</div>
+</section>"""
 
 
 def main():
@@ -145,15 +199,18 @@ def main():
     shutil.copytree(os.path.join(RAIZ, "estatico"), os.path.join(saida, "estatico"))
     os.makedirs(os.path.join(saida, "dados"), exist_ok=True)
     teste = base_path != "/"
-    with open(os.path.join(saida, "index.html"), "w", encoding="utf-8") as f:
-        f.write(pagina(base_path, "Circuito do Vinil BR · ambiente de testes", conteudo_teste(resumo), noindex=teste))
     # Lista de municípios com registro, para o painel de cidade (dado agregado, sem registro individual)
     tabela_ibge = {v["codigo_ibge"]: v for v in municipios().values()}
+    import componentes
+    componentes.atribuir_enderecos(registros)
     codigos = sorted({r["_ibge"] for lista in registros.values() for r in lista if "_ibge" in r})
     cidades = sorted(({"nome": tabela_ibge[c]["municipio"], "uf": tabela_ibge[c].get("uf", ""), "ibge": c} for c in codigos),
                      key=lambda c: (norm(c["nome"]), c["uf"]))
     with open(os.path.join(saida, "dados", "cidades.json"), "w", encoding="utf-8") as f:
         json.dump(cidades, f, ensure_ascii=False, separators=(",", ":"))
+    with open(os.path.join(saida, "index.html"), "w", encoding="utf-8") as f:
+        f.write(pagina(base_path, "Circuito do Vinil BR · ambiente de testes",
+                       conteudo_teste(resumo) + conteudo_componentes(base_path, registros, tabela_ibge), noindex=teste))
     log(f"   Páginas: 1 · arquivos estáticos copiados · municípios no painel de cidade: {len(cidades)}")
     with open(os.path.join(saida, "dados", "resumo.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in resumo.items() if k != "gerado_em_texto"}, f, ensure_ascii=False, indent=1)
