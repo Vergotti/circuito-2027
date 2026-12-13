@@ -215,32 +215,53 @@ def main():
             log(f"   - {cod} · {aba} · linha {linha} · {coluna}")
     resumo["pendencias"] = niveis
     site_url = os.environ.get("SITE_URL", "")
-    anterior = None
+    anterior, motivo = None, "SITE_URL não definido"
     if site_url:
         try:
             import requests
             rq = requests.get(site_url.rstrip("/") + "/dados/resumo.json", timeout=20)
-            anterior = rq.json() if rq.status_code == 200 else None
-        except Exception:  # sem comparação na primeira publicação ou se o site estiver fora do ar
-            anterior = None
+            if rq.status_code == 200:
+                anterior = rq.json()
+            else:
+                motivo = f"resumo publicado respondeu HTTP {rq.status_code}"
+        except Exception as ex:  # primeira publicação ou site fora do ar
+            motivo = f"falha ao ler o resumo publicado ({type(ex).__name__})"
     quedas = pendencias.queda_anormal(resumo, anterior)
+    liberada = os.environ.get("LIBERAR_QUEDA", "") == "sim"
+    md = ["## Trava de queda anormal\n"]
     if anterior is None:
-        log("   Comparação com o site publicado: indisponível nesta execução (publicação segue).")
-    elif quedas:
-        log(f"   BLOQUEADO: queda acima de 10% em {len(quedas)} categoria(s); o site anterior continua no ar.")
-        for aba, antes, agora_n in quedas:
-            log(f"   - {ROTULOS[aba]}: {antes} -> {agora_n}")
-        resumo_md = os.environ.get("GITHUB_STEP_SUMMARY", "")
-        if resumo_md:
-            with open(resumo_md, "a", encoding="utf-8") as f:
-                f.write("## Publicação bloqueada: queda anormal\n\n| Categoria | Publicado | Agora |\n| --- | ---: | ---: |\n")
-                f.write("".join(f"| {ROTULOS[a]} | {x} | {y} |\n" for a, x, y in quedas))
-                f.write("\nConfira a planilha. Se a queda for intencional, rode de novo com a trava liberada (entrada manual do workflow).\n")
-        if os.environ.get("LIBERAR_QUEDA", "") != "sim":
-            return 3
-        log("   Trava liberada manualmente nesta execução: publicação segue.")
+        log(f"   Comparação com o site publicado: indisponível ({motivo}); publicação segue.")
+        md.append(f"**Comparação indisponível nesta execução** ({motivo}). Publicação segue, como previsto no plano.\n")
     else:
-        log("   Comparação com o site publicado: nenhuma queda acima de 10%.")
+        log(f"   Comparação com o site publicado (gerado em {anterior.get('gerado_em_texto', '?')}): realizada.")
+        md.append(f"Comparação realizada com o site publicado (gerado em {anterior.get('gerado_em_texto', '?')}). Limite: queda de 10% em categorias com 10 registros ou mais.\n\n")
+        md.append("| Categoria | Publicado | Agora | Variação | Situação |\n| --- | ---: | ---: | ---: | --- |\n")
+        travadas = {a for a, _, _ in quedas}
+        todas = list(resumo["abas"]) + [a for a in anterior.get("abas", {}) if a not in resumo["abas"]]
+        for aba in todas:
+            antes = (anterior.get("abas", {}).get(aba) or {}).get("registros")
+            agora_n = resumo["abas"].get(aba, {}).get("registros", 0)
+            var = "" if not antes else f"{(agora_n - antes) / antes * 100:+.1f}%"
+            sit = "QUEDA ACIMA DO LIMITE" if aba in travadas else "ok"
+            md.append(f"| {ROTULOS.get(aba, aba)} | {antes if antes is not None else 'sem dado'} | {agora_n} | {var} | {sit} |\n")
+        if quedas:
+            log(f"   BLOQUEADO: queda acima de 10% em {len(quedas)} categoria(s).")
+            for aba, antes, agora_n in quedas:
+                log(f"   - {ROTULOS.get(aba, aba)}: {antes} -> {agora_n}")
+            if liberada:
+                log("   Trava liberada manualmente nesta execução: publicação segue.")
+                md.append("\n**Queda acima do limite, com trava liberada manualmente nesta execução. Publicação segue.**\n")
+            else:
+                md.append("\n**Publicação bloqueada. O site anterior continua no ar.** Confira a planilha. Se a queda for intencional, rode de novo com a opção de liberação.\n")
+        else:
+            log("   Comparação com o site publicado: nenhuma queda acima de 10%.")
+            md.append("\n**Nenhuma queda acima de 10%. Publicação liberada.**\n")
+    resumo_md = os.environ.get("GITHUB_STEP_SUMMARY", "")
+    if resumo_md:
+        with open(resumo_md, "a", encoding="utf-8") as f:
+            f.write("".join(md) + "\n")
+    if quedas and not liberada:
+        return 3
 
     log("4. Gravação do site")
     from modelo import pagina
