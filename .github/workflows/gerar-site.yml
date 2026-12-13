@@ -1,0 +1,57 @@
+name: Gerar e publicar o site (testes)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "10 3 * * *"   # 00h10 em Brasília
+  push:
+    branches: [main]
+    paths:
+      - "gerador/**"
+      - "dados/**"
+      - "requirements.txt"
+      - ".github/workflows/gerar-site.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências
+        run: pip install --quiet -r requirements.txt
+      - name: Gerar o site e fazer a varredura de segurança
+        env:
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          BASE_PATH: /circuito-2027/
+          SAIDA: _site
+          LOG_ARQUIVO: ${{ runner.temp }}/gerar.log
+        run: python gerador/gerar.py
+      - name: Preparar o pacote do site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  publicar:
+    needs: gerar
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publicar no GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
