@@ -83,7 +83,7 @@ def selo_data(r):
     d = data_feira(r.get("Data"))
     if r.get("Tipo") == "Recorrente" or not d:
         return '<span class="date-badge"><b aria-hidden="true">◷</b><span>recorrente</span></span>'
-    return f'<span class="date-badge"><b>{d.day:02d}</b><span>{MESES[d.month - 1]} · {SEMANA[d.weekday()]}</span></span>'
+    return f'<span class="date-badge"><b>{d.day:02d}</b><span>{MESES[d.month - 1]}</span><span>{SEMANA[d.weekday()]}</span></span>'
 
 
 def trilha(base, itens):
@@ -120,7 +120,7 @@ def linha_registro(base, aba, r):
     else:
         segunda = f'<span class="meta"><span class="mono">{e(r.get("Cidade", ""))} · {e(uf)}</span></span>'
     ig = instagram_url(r.get("Instagram"))
-    links = f'<span class="row-links"><a class="row-link" href="{ig}" rel="noopener" aria-label="Instagram de {e(r.get("Nome", ""))}">INSTAGRAM</a></span>' if ig else ""
+    links = f'<span class="row-links"><a class="row-link" href="{ig}" target="_blank" rel="noopener noreferrer" aria-label="Instagram de {e(r.get("Nome", ""))} (abre em nova aba)">INSTAGRAM</a></span>' if ig else ""
     return (f'<div class="row"><div class="row-body{" has-links" if links else ""}">'
             f'<a class="row-main" href="{base}{r["_url"]}">{tag}<span class="name">{e(r.get("Nome", ""))}</span>{segunda}</a>'
             f'{links}</div></div>')
@@ -161,13 +161,13 @@ def ficha(base, aba, r, rotulo_categoria):
     servicos = []
     if aba in ("Lojas", "Bares de Escuta"):
         destino = quote(", ".join(p for p in (r.get("Endereço"), nome, r.get("Cidade"), uf) if p))
-        servicos.append(f'<a class="btn red" href="https://www.google.com/maps/dir/?api=1&amp;destination={destino}" rel="noopener">Como chegar</a>')
+        servicos.append(f'<a class="btn red" href="https://www.google.com/maps/dir/?api=1&amp;destination={destino}" target="_blank" rel="noopener noreferrer">Como chegar<span class="sr-only"> (abre em nova aba)</span></a>')
     ig = instagram_url(r.get("Instagram"))
     if ig:
-        servicos.append(f'<a class="btn" href="{ig}" rel="noopener" aria-label="Instagram de {e(nome)}">INSTAGRAM</a>')
+        servicos.append(f'<a class="btn" href="{ig}" target="_blank" rel="noopener noreferrer" aria-label="Instagram de {e(nome)} (abre em nova aba)">INSTAGRAM</a>')
     site = site_url(r.get("Site"))
     if site:
-        servicos.append(f'<a class="btn" href="{e(site)}" rel="noopener">Site oficial</a>')
+        servicos.append(f'<a class="btn" href="{e(site)}" target="_blank" rel="noopener noreferrer">Site oficial<span class="sr-only"> (abre em nova aba)</span></a>')
     servicos.append(f'<button class="btn ghost" type="button" data-compartilhar>Compartilhar</button>')
     servicos.append(f'<a class="btn ghost" href="{base}participe/correcao/?id={quote(r["_id"])}">Corrigir informação</a>')
     return (f'<article class="ficha"><div class="ficha-top">{tags}</div>'

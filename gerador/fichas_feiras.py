@@ -193,12 +193,12 @@ def conteudo(base, r, s, tabela_ibge, org, relac, tem_agenda):
     if local_conhecido(r) or coordenadas(r):
         pt = coordenadas(r)
         destino = f"{pt[0]},{pt[1]}" if pt else ", ".join(p for p in (r.get("Local"), cidade, uf) if p)
-        servicos.append(f'<a class="btn red" href="https://www.google.com/maps/dir/?api=1&amp;destination={quote(destino)}" rel="noopener">Como chegar</a>')
+        servicos.append(f'<a class="btn red" href="https://www.google.com/maps/dir/?api=1&amp;destination={quote(destino)}" target="_blank" rel="noopener noreferrer">Como chegar<span class="sr-only"> (abre em nova aba)</span></a>')
     if tem_agenda:
         servicos.append(f'<a class="btn" href="{base}{r["_url"]}agenda.ics" download="{e(r["_id"])}.ics">Adicionar à agenda</a>')
     ig = c.instagram_url(r.get("Instagram"))
     if ig:  # padrão do Conheça para todo o site: só a palavra INSTAGRAM, sem perfil; nome no rótulo para leitores de tela
-        servicos.append(f'<a class="btn" href="{ig}" rel="noopener" aria-label="Instagram de {e(nome)}">INSTAGRAM</a>')
+        servicos.append(f'<a class="btn" href="{ig}" target="_blank" rel="noopener noreferrer" aria-label="Instagram de {e(nome)} (abre em nova aba)">INSTAGRAM</a>')
     servicos.append('<button class="btn ghost" type="button" data-compartilhar>Compartilhar</button>')
     correcao = f'{base}participe/correcao/?id={quote(r["_id"])}'
     servicos.append(f'<a class="btn ghost" href="{correcao}">Corrigir informação</a>')
@@ -212,24 +212,29 @@ def conteudo(base, r, s, tabela_ibge, org, relac, tem_agenda):
     elif ref:
         mapa = (f'<div class="loc-map muni" data-mapa-ficha="municipio" data-lat="{ref["lat"]}" data-lng="{ref["lng"]}" '
                 f'role="img" aria-label="Mapa com círculo no município de {e(cidade)}, {e(uf)}"></div>'
-                f'<p class="loc-note"><b>Representação por município.</b> Sem coordenadas confiáveis do local, o mapa indica '
-                f'{e(cidade)}, {e(uf)}, sem apontar um endereço inexistente.</p>')
+                '<p class="loc-note"><b>Localização aproximada.</b> O mapa indica o município, não o endereço exato da feira.</p>')
     else:
         mapa = ""
     ig_txt = " no Instagram" if ig else ""
+    if s == "realizada":
+        quadro_garimpo = ('<div class="share-box"><h2>Quer garimpar?</h2><p>Confira as próximas feiras de discos cadastradas no Circuito.</p>'
+                          f'<a class="btn ghost" href="{base}feiras/?aba=proximas">Ver outras feiras próximas</a></div>')
+    else:
+        quadro_garimpo = ('<div class="share-box"><h2>Vai garimpar?</h2><p>Confira data, horário e entrada antes de sair. '
+                          f'Mudanças de última hora são informadas pelo organizador{ig_txt}.</p>'
+                          f'<a class="btn ghost" href="{base}feiras/?aba=proximas">Ver outras feiras próximas</a></div>')
     linhas_rel = "".join(c.linha_feira(base, o) for o in relac)
     return f"""<div class="limite pagina-ficha">
 {c.trilha(base, [("Início", ""), ("Explore", "feiras/"), ("Feiras de vinil", "feiras/"), (nome, None)])}
 <article class="ficha">
-<div class="ficha-top"><a class="back-btn" href="{base}feiras/">← Voltar para as feiras</a>{tag_status(s)}<span class="mono ficha-url">/feiras/{e(r["_id"])}/</span></div>
+<div class="ficha-top"><a class="back-btn" href="{base}feiras/">← Voltar para as feiras</a>{tag_status(s)}</div>
 {faixa(s)}
 <div class="ficha-grid"><div>
 <h1>{e(nome)}</h1>
 <p class="lede"><b>{e(cidade)}, {e(uf)}.</b> {e(texto_apresentacao(r))}</p>
 <div class="fact-grid">{fatos}</div>
 <div class="service-row">{"".join(servicos)}</div>
-<div class="share-box"><h2>Vai garimpar?</h2><p>Confira data, horário e entrada antes de sair. Mudanças de última hora são informadas pelo organizador{ig_txt}.</p>
-<a class="btn ghost" href="{base}feiras/?aba=proximas">Ver outras feiras próximas</a></div>
+{quadro_garimpo}
 </div>
 <aside class="ficha-side" aria-label="Localização e correção">
 <div class="subhead"><h2>Localização</h2></div>{mapa}

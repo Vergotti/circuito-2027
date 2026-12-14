@@ -82,7 +82,7 @@ def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=F
 <a class="foot-brand" href="{base}" aria-label="Circuito do Vinil BR, página inicial">{vini("vini", 60)}<img class="logo" src="{base}estatico/img/logo-negativo.svg" width="223" height="26" alt="Circuito do Vinil BR"></a>
 <div class="foot-cols">{colunas}</div>
 </div>
-<div class="foot-base"><span>Circuito do Vinil BR · plataforma independente de jornalismo, serviço, mapa e dados</span><a href="https://www.instagram.com/circuitodovinil/" rel="noopener">Instagram @circuitodovinil</a></div>
+<div class="foot-base"><span>Circuito do Vinil BR · plataforma independente de jornalismo, serviço, mapa e dados</span><a href="https://www.instagram.com/circuitodovinil/" target="_blank" rel="noopener noreferrer">Instagram @circuitodovinil<span class="sr-only"> (abre em nova aba)</span></a></div>
 </div>
 </footer>
 <nav class="bottomnav" aria-label="Navegação principal no celular">{pilares}</nav>

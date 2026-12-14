@@ -153,7 +153,9 @@ a.row:hover{background:var(--azul-claro)}
 .row .go{font-weight:900;color:var(--vermelho-texto);flex:none;padding-top:5px}
 .date-badge{flex:none;width:64px;text-align:center;background:var(--azul);padding:9px 2px 8px}
 .date-badge b{font-family:var(--titulo);font-weight:400;font-size:26px;display:block;line-height:1}
-.date-badge span{font-family:var(--dados);font-size:11px;letter-spacing:.04em;text-transform:uppercase;display:block;margin-top:5px;line-height:1.35}
+.date-badge span{font-family:var(--dados);font-size:11px;letter-spacing:.04em;text-transform:uppercase;display:block;margin-top:5px;line-height:1.35;text-align:center}
+.date-badge span+span{margin-top:1px}
+.date-badge b{text-align:center}
 .store-ini{flex:none;width:64px;height:64px;background:var(--azul);color:var(--preto);display:flex;align-items:center;justify-content:center;font-family:var(--titulo);font-size:21px;position:relative}
 .store-ini::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:var(--vermelho);right:5px;bottom:5px;border:3px solid var(--branco)}
 /* Linha do Conheça v1.6: nome abre a ficha; INSTAGRAM é acesso separado */
@@ -356,3 +358,8 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .ficha h1{font-size:36px}
   .loc-map{height:250px}
 }
+/* Mapas abaixo da navegação fixa (correção global): cada mapa Leaflet forma seu próprio contexto de empilhamento,
+   então panes, controles e janelas (z-index 400 a 1000) ficam contidos no mapa e nunca passam por cima da barra
+   inferior do celular nem dos painéis do cabeçalho. */
+.leaflet-container{isolation:isolate;z-index:0}
+.bottomnav{z-index:1100}

@@ -65,7 +65,7 @@
       }).setView([-15.78, -50.5], celular ? 3 : 4);
       L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=" + CARTO_KEY, {
         subdomains: "abcd", maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" rel="noopener">CARTO</a>'
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>'
       }).addTo(mapa);
       if (modo === "homepage") {
         mapa.once("click", function () { mapa.scrollWheelZoom.enable(); });
@@ -94,10 +94,10 @@
       function selecionados() { return dados.registros.filter(function (r) { return ativos[r.c]; }); }
       function linhaItem(r, comEndereco) {
         var tag = r.t ? '<span class="m-tag">' + esc(r.t) + "</span>" : "";
-        var links = '<a class="m-ficha" href="' + RAIZ + r.u + '">Ver ficha</a>' + (r.i ? '<a href="' + esc(r.i) + '" rel="noopener">Instagram</a>' : "") + (r.s ? '<a href="' + esc(r.s) + '" rel="noopener">Site</a>' : "");
+        var links = '<a class="m-ficha" href="' + RAIZ + r.u + '">Ver ficha</a>' + (r.i ? '<a href="' + esc(r.i) + '" target="_blank" rel="noopener noreferrer">Instagram<span class="sr-only"> (abre em nova aba)</span></a>' : "") + (r.s ? '<a href="' + esc(r.s) + '" target="_blank" rel="noopener noreferrer">Site<span class="sr-only"> (abre em nova aba)</span></a>' : "");
         if (r.la != null && (r.c === "lojas" || r.c === "bares")) {
           var destino = encodeURIComponent([r.e, r.n, MUN[r.m][0], MUN[r.m][1]].filter(Boolean).join(", "));
-          links += '<a href="https://www.google.com/maps/dir/?api=1&amp;destination=' + destino + '" rel="noopener">Como chegar</a>';
+          links += '<a href="https://www.google.com/maps/dir/?api=1&amp;destination=' + destino + '" target="_blank" rel="noopener noreferrer">Como chegar<span class="sr-only"> (abre em nova aba)</span></a>';
         }
         return '<div class="m-item">' + tag + '<div class="m-nome">' + esc(r.n) + "</div>" + (comEndereco && r.e ? '<div class="m-end">' + esc(r.e) + "</div>" : "") +
           '<div class="m-links">' + links + "</div></div>";
@@ -253,7 +253,7 @@
       var mapa = L.map(el, { center: [lat, lng], zoom: exato ? 15 : 10, scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: false, zoomControl: true });
       L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=" + CARTO_KEY, {
         subdomains: "abcd", maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" rel="noopener">CARTO</a>'
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>'
       }).addTo(mapa);
       var icone = exato ? L.divIcon({ className: "", html: '<span class="pin-dot"></span>', iconSize: [20, 20], iconAnchor: [10, 10] })
                         : L.divIcon({ className: "", html: '<span class="muni-circle">1</span>', iconSize: [44, 44], iconAnchor: [22, 22] });
