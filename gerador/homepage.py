@@ -33,7 +33,10 @@ def mes_leia(txt):
     return (int(m.group(2)), MES_ABREV[m.group(1).lower()])
 
 
-ANO_RANKING_FEIRAS = 2026  # ano de referência do ranking de feiras realizadas (definido na revisão da 4.2)
+def ano_ranking_feiras(hoje):
+    """Ano de referência do ranking de feiras realizadas: em janeiro, ainda o ano anterior; a partir de 1º de
+    fevereiro, o ano corrente (decisão de 14/12/2026, válida para todos os anos)."""
+    return hoje.year if hoje.month >= 2 else hoje.year - 1
 
 
 def ranking_uf(contagem, limite=5):
@@ -99,6 +102,7 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
     for r in registros.get("Lojas", []):
         if r.get("Estado"):
             lojas_uf[r["Estado"]] = lojas_uf.get(r["Estado"], 0) + 1
+    ANO_RANKING_FEIRAS = ano_ranking_feiras(hoje)
     real_uf = {}
     for f in feiras:
         if sit[id(f)] == "realizada" and str(f.get("Data", ""))[:4] == str(ANO_RANKING_FEIRAS) and f.get("Estado"):
