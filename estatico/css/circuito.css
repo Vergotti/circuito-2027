@@ -497,11 +497,12 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .filters-grid.has-extra{grid-template-columns:1fr 1fr}
 }
 /* Homepage · Estudo B v2.1 (operação 4.2) */
-.sec-head.head-side{align-items:flex-end;flex-wrap:nowrap;gap:40px}
-.sec-head.head-side .desc{flex:0 1 60ch;margin:0;padding-bottom:2px;font-size:15.5px;line-height:1.55}
+.sec-head.head-side{align-items:flex-end;align-items:last baseline;flex-wrap:nowrap;gap:28px}
+.sec-head.head-side h2{flex:0 0 auto}
+.sec-head.head-side .desc{flex:0 1 60ch;margin:0;padding-bottom:0;font-size:15.5px;line-height:1.55}
+.sec-head.head-side .linkbtn,.sec-head.head-side .conheca-actions{align-self:flex-end}
 .sec-head.head-side .linkbtn{display:inline-flex;align-items:flex-end;padding:6px 2px 4px;margin-left:auto;white-space:nowrap}
 .sec-head.head-side .conheca-actions{margin-left:auto;flex-wrap:nowrap;flex-shrink:0}
-@media (min-width:1241px){.sec-head.head-side h2{flex:0 0 330px}}
 @media (max-width:1240px) and (min-width:681px){
   .sec-head.head-side{flex-wrap:wrap;gap:10px 24px}
   .sec-head.head-side .desc{flex:1 0 100%;order:3;max-width:78ch}
