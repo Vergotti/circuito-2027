@@ -413,6 +413,29 @@ def main():
     if not ok_e:
         log("   BLOQUEADO: a soma das abas do Explore difere do número de linhas da aba Feiras.")
         return 5
+
+    # Operação 3.4: Conheça, capa e listagens das seis categorias
+    import conheca
+    cont_k = conheca.gerar(registros, tabela_ibge, datetime.datetime.now(FUSO).date(), base_path, saida, gravar)
+    paginas += 7
+    linhas_k, ok_k = [], True
+    for aba, t in cont_k["totais"].items():
+        with open(os.path.join(saida, "dados", "conheca", componentes.ROTA_CATEGORIA[aba] + ".json"), encoding="utf-8") as fp:
+            no_arquivo = len(json.load(fp)["registros"])
+        ok = t["n"] == len(registros[aba]) == no_arquivo
+        ok_k = ok_k and ok
+        log(f"   Conheça · {ROTULOS[aba]}: {t['n']} na listagem · {no_arquivo} no arquivo de dados · {t['municipios']} municípios · {t['ufs']} UFs")
+        linhas_k.append(f"| {ROTULOS[aba]} | {len(registros[aba])} | {t['n']} | {no_arquivo} | {t['municipios']} | {t['ufs']} |\n")
+    log(f"   Lojas em destaque hoje: {', '.join(n + ' (' + u + ')' for n, u in cont_k['trio_hoje'])} · ciclo de {cont_k['trios']} dias, {cont_k['trios_distintos']} com três estados diferentes")
+    if resumo_md_f:
+        with open(resumo_md_f, "a", encoding="utf-8") as f:
+            f.write("## Conheça\n\n| Categoria | Linhas lidas | Na listagem | No arquivo de dados | Municípios | UFs |\n| --- | ---: | ---: | ---: | ---: | ---: |\n"
+                    + "".join(linhas_k)
+                    + f"\nLojas em destaque hoje: {', '.join(n + ' (' + u + ')' for n, u in cont_k['trio_hoje'])}. Ciclo de {cont_k['trios']} dias; {cont_k['trios_distintos']} com três estados diferentes.\n\n"
+                    + ("**Cada registro em sua listagem, sem perda.**\n\n" if ok_k else "**DIVERGÊNCIA nas listagens: publicação bloqueada.**\n\n"))
+    if not ok_k:
+        log("   BLOQUEADO: listagem do Conheça diferente do número de linhas da aba.")
+        return 5
     with open(os.path.join(saida, "dados", "resumo.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in resumo.items() if k != "gerado_em_texto"}, f, ensure_ascii=False, indent=1)
     if not teste:

@@ -132,7 +132,13 @@ def linha_registro(base, aba, r):
     else:
         segunda = f'<span class="meta"><span class="mono">{e(r.get("Cidade", ""))} · {e(uf)}</span></span>'
     ig = instagram_url(r.get("Instagram"))
-    links = f'<span class="row-links"><a class="row-link" href="{ig}" target="_blank" rel="noopener noreferrer" aria-label="Instagram de {e(r.get("Nome", ""))} (abre em nova aba)">INSTAGRAM</a></span>' if ig else ""
+    itens = []
+    if ig:
+        itens.append(f'<a class="row-link" href="{ig}" target="_blank" rel="noopener noreferrer" aria-label="Instagram de {e(r.get("Nome", ""))} (abre em nova aba)">INSTAGRAM</a>')
+    site = site_url(r.get("Site")) if aba == "Lojas Online" else ""
+    if site:  # lojas online: Site como acesso separado, abaixo do município, como o INSTAGRAM
+        itens.append(f'<a class="row-link" href="{e(site)}" target="_blank" rel="noopener noreferrer" aria-label="Site de {e(r.get("Nome", ""))} (abre em nova aba)">Site</a>')
+    links = f'<span class="row-links">{"".join(itens)}</span>' if itens else ""
     return (f'<div class="row"><div class="row-body{" has-links" if links else ""}">'
             f'<a class="row-main" href="{base}{r["_url"]}">{tag}<span class="name">{e(r.get("Nome", ""))}</span>{segunda}</a>'
             f'{links}</div></div>')
@@ -234,7 +240,18 @@ def bloco_mapa(modo="completo", categorias=None, titulo="Mapa do Circuito"):
         filtros = ('<div class="mapa-barra" role="group" aria-label="Categorias no mapa"><span class="rot">Mostrar</span>'
                    + "".join(f'<button type="button" class="m-filtro" data-filtro="{c}" aria-pressed="true">{rot[c]}</button>' for c in cats)
                    + '<button type="button" class="m-perto" data-perto>◎ Perto de mim</button></div>')
-    lista = '<div class="mapa-lista" aria-live="polite"></div>' if modo in ("completo", "explore") else ""
+    lista = '<div class="mapa-lista" aria-live="polite"></div>' if modo in ("completo", "explore", "conheca") else ""
+    if modo == "conheca":  # Conheça v1.6: mesma vista de pontos exatos e círculos, legenda da categoria
+        cat = cats[0]
+        leg = ""
+        if cat == "lojas":
+            leg += '<span><i class="lg-loja"></i>Loja física: endereço exato</span>'
+        if cat == "bares":
+            leg += '<span><i class="lg-bar"></i>Bar de escuta: endereço exato</span>'
+        leg += '<span><i class="lg-mun"></i>Círculo numerado: registros no município, sem endereço exato</span>'
+        return (f'<div class="mapa" data-mapa="explore" data-categorias="{cat}" role="region" aria-label="{e(titulo)}">'
+                f'<div class="mapa-corpo"><div class="mapa-area"></div>{lista}<p class="mapa-aviso" role="status" hidden></p></div>'
+                f'<div class="mapa-legenda">{leg}<span class="nota">O círculo mostra a localização de referência pelo município e não indica endereço de atendimento presencial.</span></div></div>')
     if modo == "explore":  # Explore v1.1: legenda de feiras; pontos exatos só com coordenadas confiáveis
         return (f'<div class="mapa" data-mapa="explore" data-categorias="feiras" role="region" aria-label="{e(titulo)}">'
                 f'<div class="mapa-corpo"><div class="mapa-area"></div>{lista}<p class="mapa-aviso" role="status" hidden></p></div>'
