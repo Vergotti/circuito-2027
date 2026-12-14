@@ -321,9 +321,7 @@ def main():
     log(f"   Mapa: {cont_mapa['pontos']} pontos exatos · {cont_mapa['municipio']} registros no círculo do município · {cont_mapa['fora']} fora do mapa (feiras realizadas ou passadas)")
     # Página de componentes: só no desenvolvimento (PAGINA_COMPONENTES=sim e endereço de testes); nunca em produção.
     com_componentes = os.environ.get("PAGINA_COMPONENTES", "") == "sim" and teste
-    with open(os.path.join(saida, "index.html"), "w", encoding="utf-8") as f:
-        f.write(pagina(base_path, "Circuito do Vinil BR · ambiente de testes", conteudo_teste(resumo, com_componentes), noindex=teste))
-    paginas = 1
+    paginas = 0  # a página inicial é a homepage (operação 4.2), gravada no fim
     if com_componentes:
         os.makedirs(os.path.join(saida, "componentes"), exist_ok=True)
         with open(os.path.join(saida, "componentes", "index.html"), "w", encoding="utf-8") as f:
@@ -451,6 +449,19 @@ def main():
     if not ok_b:
         log("   BLOQUEADO: índice da busca diferente do número de registros.")
         return 5
+
+    # Operação 4.2: homepage (Estudo B v2.1)
+    import homepage
+    cont_h = homepage.gerar(registros, tabela_ibge, datetime.datetime.now(FUSO).date(), base_path, RAIZ, gravar)
+    paginas += 1
+    placar_txt = " · ".join(f"{r} {n}" for n, r in cont_h["placar"])
+    log(f"   Homepage: placar {placar_txt}")
+    log(f"   Homepage: fim de semana {cont_h['fds']} ({cont_h['no_fds']} feiras) · destaques {cont_h['destaques']} ({'seleção editorial' if cont_h['editorial'] else 'próximas feiras'}) · lojas {', '.join(n + ' (' + u + ')' for n, u in cont_h['lojas'])} · agenda de 30 dias {cont_h['agenda30']} · Leia em destaque: {cont_h['leia'][0] + ', ' + cont_h['leia'][1] if cont_h['leia'] else 'nenhum'}")
+    if resumo_md_f:
+        with open(resumo_md_f, "a", encoding="utf-8") as f:
+            f.write("## Homepage\n\n| Placar | Total |\n| --- | ---: |\n" + "".join(f"| {r} | {n} |\n" for n, r in cont_h["placar"])
+                    + f"\nFim de semana: {cont_h['fds']}, {cont_h['no_fds']} feiras. Feiras na home: {cont_h['destaques']} ({'seleção editorial' if cont_h['editorial'] else 'próximas feiras'}). "
+                    f"Lojas em destaque: {', '.join(n + ' (' + u + ')' for n, u in cont_h['lojas'])}. Agenda de 30 dias: {cont_h['agenda30']} feiras.\n\n")
     with open(os.path.join(saida, "dados", "resumo.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in resumo.items() if k != "gerado_em_texto"}, f, ensure_ascii=False, indent=1)
     if not teste:

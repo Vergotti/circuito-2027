@@ -1,0 +1,163 @@
+"""Homepage (operação 4.2), conforme o Estudo B v2.1 e a avaliação técnica aprovada.
+
+Ordem do Estudo B: apresentação institucional, placar do mapeamento, Explore (agenda do fim de semana e
+destaques), Conheça (lojas em destaque com rodízio, Perto de mim e as demais categorias), Mapa completo,
+Leia, Monitor (leitura da agenda) e Participe (com a newsletter).
+
+Regras aproveitadas das operações anteriores: fim de semana de quinta a domingo com feriado nacional; até três
+feiras marcadas na coluna Destaque, senão as próximas em ordem cronológica ("Destaques da redação" ou
+"Próximas feiras"); rodízio diário das lojas com três estados diferentes; com cidade escolhida no cabeçalho,
+destaques e lojas dentro da cidade (feito no navegador, em home.js).
+"""
+import datetime
+import html
+import re
+
+import componentes as c
+import conheca as k
+import explore as ex
+import fichas_feiras as ff
+
+e = html.escape
+MES_ABREV = {"jan": 1, "fev": 2, "mar": 3, "abr": 4, "mai": 5, "jun": 6, "jul": 7, "ago": 8, "set": 9, "out": 10, "nov": 11, "dez": 12}
+SECOES_LEIA = [("Na Agulha", "Na Agulha", "Dados e o que está tocando", "Números, curiosidades sobre o mercado do vinil e o que está tocando agora na cultura do disco."),
+               ("No Lado B", "Lado B", "Histórias do lado menos óbvio", "Crônicas, histórias e obsessões analógicas, contadas com tempo de leitura."),
+               ("Guia", "Guia", "Roteiros por cidade", "Onde encontrar feiras e lojas de vinil nas cidades do Brasil, para garimpar e circular.")]
+
+
+def mes_leia(txt):
+    """'Jul 2026' -> (2026, 7). Sem data reconhecível, (0, 0)."""
+    m = re.match(r"\s*([A-Za-zçÇ]{3})[a-zç]*\.?\s+(\d{4})", str(txt or ""))
+    if not m or m.group(1).lower() not in MES_ABREV:
+        return (0, 0)
+    return (int(m.group(2)), MES_ABREV[m.group(1).lower()])
+
+
+def sec_head(idx, nome, desc="", link=None):
+    l = f'<a class="linkbtn" href="{link[1]}">{e(link[0])} →</a>' if link else ""
+    d = f'<p class="desc">{desc}</p>' if desc else ""
+    return f'<div class="sec-head{" head-side" if desc else ""}"><h2><span class="idx" aria-hidden="true">{idx}</span>{nome}</h2>{d}{l}</div>'
+
+
+def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
+    feiras = registros["Feiras"]
+    sit = {id(f): ff.situacao(f, hoje) for f in feiras}
+    proximas = sorted((f for f in feiras if sit[id(f)] == "proxima"), key=lambda f: (f.get("Data", ""), f.get("Nome do Evento", "")))
+    fer = ex.feriados(raiz)
+    fds = ex.bloco_fim_de_semana(hoje, fer)
+    no_fds = [f for f in proximas if fds[0].isoformat() <= f.get("Data", "")[:10] <= fds[-1].isoformat()]
+    ufs_fds = {f.get("Estado") for f in no_fds}
+    marcadas = [f for f in proximas if str(f.get("Destaque", "")).strip().lower() == "sim"][:3]
+    destaques, editorial = (marcadas, True) if marcadas else (proximas[:3], False)
+
+    # Placar: totais do acervo e municípios com pelo menos um registro do mapeamento
+    abas = ["Feiras", "Lojas", "Lojas Online", "Bares de Escuta", "Organizadores", "Leiloes", "Fabricantes"]
+    rot = ["Feiras mapeadas", "Lojas físicas", "Lojas online", "Bares de escuta", "Organizadores", "Leilões", "Fabricantes"]
+    municipios = {r.get("_ibge") for a in abas for r in registros.get(a, []) if r.get("_ibge")}
+    placar = [(len(registros.get(a, [])), r) for a, r in zip(abas, rot)] + [(len(municipios), "Municípios")]
+
+    # Lojas em destaque: mesmo rodízio da capa do Conheça
+    trios = k.ciclo_destaques(registros.get("Lojas", []))
+    dia = (hoje - datetime.date(2026, 1, 1)).days
+    trio = trios[dia % len(trios)] if trios else []
+
+    # Monitor: leitura da agenda, próximos 30 dias
+    fim30 = hoje + datetime.timedelta(days=29)
+    em30 = [f for f in proximas if hoje.isoformat() <= f.get("Data", "")[:10] <= fim30.isoformat()]
+    por_uf = {}
+    for f in em30:
+        por_uf[f.get("Estado")] = por_uf.get(f.get("Estado"), 0) + 1
+    ordem = sorted(por_uf.items(), key=lambda x: (-x[1], x[0]))
+    if len(ordem) > 3:
+        barras = [(c.NOME_UF.get(u, u), n, False) for u, n in ordem[:2]]
+        resto = ordem[2:]
+        barras.append((f"Outros {len(resto)} estados", sum(n for _, n in resto), True))
+        nota_resto = f" Os outros {len(resto)} estados: {', '.join(sorted(u for u, _ in resto))}."
+    else:
+        barras = [(c.NOME_UF.get(u, u), n, False) for u, n in ordem]
+        nota_resto = ""
+    maxb = max((n for _, n, _ in barras), default=1)
+    linhas_barra = "".join(
+        f'<div class="bar-row{" hot" if quente else ""}"><span>{e(nome)}</span><span class="bar" aria-hidden="true"><i style="width:{round(n / maxb * 100)}%"></i></span><b>{n}</b></div>'
+        for nome, n, quente in barras)
+    periodo30 = ex.texto_periodo([hoje, fim30])
+
+    # Leia: publicação mais recente das três seções (mês mais recente; empate, a última linha da aba)
+    leia = []
+    for aba, rot_sec, _, _ in SECOES_LEIA:
+        for i, r in enumerate(registros.get(aba, [])):
+            if r.get("Título") and r.get("Link"):
+                leia.append((mes_leia(r.get("Data")), i, rot_sec, r))
+    recente = max(leia, key=lambda x: (x[0], x[1]))[2:] if leia else None
+
+    def resumo_leia(r):
+        return r.get("Resumo") or r.get("Subtítulo") or ""
+
+    n_fds = len(no_fds)
+    link_fds = f"{base}feiras/?aba=proximas&amp;periodo=fds#acervo"
+    destaques_html = "".join(c.linha_feira(base, f, situacao="proxima", destaque=editorial) for f in destaques)
+    lojas_html = "".join(c.linha_loja_iniciais(base, r) for r in trio)
+    cats = "".join(f'<a href="{base}{c.ROTA_CATEGORIA[a]}/"><b>{e(r)}</b><span class="cd">{e(d)}</span><span class="go" aria-hidden="true">→</span></a>'
+                   for a, _, r, _, _, _, d, _ in k.CATS[1:])
+    leia_html = ""
+    if recente:
+        sec, r = recente
+        leia_html = (f'<a class="leia-feature" href="{e(r["Link"])}" target="_blank" rel="noopener noreferrer"><span class="tag soft">{e(sec)}</span>'
+                     f'<span class="disc" aria-hidden="true"><i></i></span><h3>{e(r["Título"])}</h3><p>{e(resumo_leia(r))}</p>'
+                     f'<span class="byline">{e(sec)}{" · " + e(r.get("Data")) if r.get("Data") else ""} · Ler →<span class="sr-only"> (abre em nova aba)</span></span></a>')
+    leia_lista = "".join(f'<a href="{base}leia/"><span class="tag soft">{e(s)}</span><b>{e(t)}</b><span class="ld">{e(d)}</span></a>' for _, s, t, d in SECOES_LEIA)
+
+    corpo = f"""<section class="institutional" aria-label="Apresentação do Circuito do Vinil BR"><div class="limite inst-grid">
+<h1><span class="inst-line">O maior mapeamento do</span><span class="inst-line"><span class="r">vinil</span> no Brasil</span></h1>
+<p>Uma plataforma independente dedicada a mapear, documentar e divulgar a cultura do vinil no país. Encontre feiras, lojas de discos, bares de escuta e outros protagonistas dessa cena, além de reportagens, guias e análises de dados.</p></div></section>
+<section class="scoreboard" aria-label="Placar do mapeamento"><div class="limite"><div class="score-head"><h2>Placar do mapeamento</h2><p>Totais do acervo do Circuito</p><a class="linkbtn" href="{base}monitor/">Análises no Monitor →</a></div>
+<div class="scores">{"".join(f'<div class="score"><b>{n}</b><span>{e(r)}</span></div>' for n, r in placar)}</div></div></section>
+<section class="block limite" id="explore">{sec_head("01", "Explore")}
+<div class="explore-grid"><div class="agenda-card"><h3>Agenda do Fim de Semana</h3>
+<p class="period">{e(ex.texto_periodo(fds))}</p>
+<p class="count"><b>{n_fds} {"feira" if n_fds == 1 else "feiras"}</b>em {len(ufs_fds)} {"unidade" if len(ufs_fds) == 1 else "unidades"} da Federação</p>
+<a class="btn" href="{link_fds}">Agenda completa →</a>
+<div class="agenda-links">
+<a href="{base}feiras/?aba=proximas#acervo">Feiras próximas <span aria-hidden="true">→</span></a>
+<a href="{base}feiras/?aba=recorrentes#acervo">Feiras recorrentes <span aria-hidden="true">→</span></a>
+<a href="{base}feiras/?aba=previstas#acervo">Feiras previstas <span aria-hidden="true">→</span></a>
+<a href="{base}feiras/?aba=realizadas#acervo">Feiras realizadas <span aria-hidden="true">→</span></a></div></div>
+<div data-home-feiras><div class="subhead"><h3 data-titulo>{"Destaques da redação" if editorial else "Próximas feiras"}</h3><span class="scope" data-escopo>no Brasil todo</span><a class="linkbtn" href="{link_fds}">Todas as {n_fds} {"feira" if n_fds == 1 else "feiras"} →</a></div>
+<div class="rows" data-linhas>{destaques_html}</div></div></div></section>
+<section class="block tint" id="conheca"><div class="limite">{sec_head("02", "Conheça")}
+<div class="conheca-intro"><div class="txt"><h3>Lojas de discos pelo Brasil</h3>
+<p data-home-intro>Endereço, cidade e página própria de cada loja do mapeamento, no Brasil todo.</p></div>
+<div class="conheca-actions"><button class="btn red" type="button" data-home-perto aria-pressed="false">Perto de mim</button><a class="btn ghost" href="{base}lojas/">Diretório de lojas</a></div></div>
+<div class="conheca-grid"><div data-home-lojas><div class="subhead"><h3 data-titulo>Lojas em destaque</h3><span class="scope" data-escopo>no Brasil todo</span><a class="linkbtn" href="{base}lojas/">VER TODAS →</a></div>
+<div class="rows" data-linhas>{lojas_html}</div><p class="perto-fora" data-aviso hidden></p></div>
+<div><div class="subhead"><h3>Também no mapeamento</h3></div><div class="catlist">{cats}</div></div></div></div></section>
+<section class="block limite" id="mapa"><div class="sec-head head-side"><h2>Mapa completo</h2>
+<p class="desc">Feiras, lojas físicas e online, bares de escuta, organizadores, leilões e fabricantes, por município, em uma única visualização do mapeamento.</p>
+<a class="linkbtn" href="{base}mapa/">Abrir o mapa completo →</a></div>
+{c.bloco_mapa("homepage", ["feiras", "lojas", "online", "bares", "organizadores", "leiloes", "fabricantes"], titulo="Mapa do mapeamento")}
+<div class="map-cta"><p>Todo o mapeamento em um só mapa <span class="mono">· por município, com filtros por categoria</span></p><a class="btn red" href="{base}mapa/">Abrir o mapa completo →</a></div></section>
+<section class="block limite" id="leia">{sec_head("03", "Leia", "Reportagens, crônicas e guias publicados integralmente no Circuito, ligados às feiras, às lojas e ao mapa.", ("Arquivo de Leia", f"{base}leia/"))}
+<div class="leia-grid">{leia_html}<div class="leia-list">{leia_lista}</div></div></section>
+<section class="block tint" id="monitor"><div class="limite">{sec_head("04", "Monitor", "Análises e visualizações sobre a cultura do vinil no Brasil, com fonte, método e data de atualização em cada indicador.")}
+<div class="monitor-grid"><div class="chart-card"><span class="tag soft">Leitura da agenda</span>
+<h3>{len(em30)} {"feira próxima" if len(em30) == 1 else "feiras próximas"} em {len(por_uf)} {"unidade" if len(por_uf) == 1 else "unidades"} da Federação</h3>
+{linhas_barra}
+<p class="caption">Feiras próximas de {e(periodo30)}.{e(nota_resto)} Fonte: agenda do Circuito.</p></div>
+<div class="monitor-side"><span class="tag">Monitor completo</span><h3>Indicadores, séries históricas e rankings</h3>
+<p>O retrato do mapeamento ao longo do tempo, com distribuição geográfica e rankings estaduais e municipais.</p>
+<ul><li>Feiras de discos <span aria-hidden="true">→</span></li><li>Lojas físicas e online <span aria-hidden="true">→</span></li><li>Bares de escuta <span aria-hidden="true">→</span></li><li>Geografia e evolução <span aria-hidden="true">→</span></li></ul>
+<a class="btn red" href="{base}monitor/">Entrar no Monitor →</a></div></div></div></section>
+<section class="block limite" id="participe">{sec_head("05", "Participe", "O Circuito é independente e colaborativo. Envie informações sobre feiras e lugares, sugira correções e fale com a redação. Toda contribuição passa por curadoria editorial antes da publicação.")}
+<div class="part-grid">
+<a href="{base}participe/"><b>Enviar uma feira</b><span class="pd">Data, cidade, local e organização de uma próxima edição.</span></a>
+<a href="{base}participe/"><b>Indicar um lugar</b><span class="pd">Loja física, loja online, bar de escuta ou outra iniciativa.</span></a>
+<a href="{base}participe/"><b>Corrigir informação</b><span class="pd">Atualize cadastro, endereço, data ou horário de um registro.</span></a>
+<a href="{base}participe/"><b>Falar com a redação</b><span class="pd">Sugira uma pauta ou fale sobre parcerias e publicidade.</span></a></div>
+<div class="newsletter"><div><h3>Newsletter do Circuito</h3><p>A agenda do fim de semana e as publicações de Leia, pelo Substack.</p></div>
+<a class="btn red" href="https://circuitovinil.substack.com/subscribe" target="_blank" rel="noopener noreferrer">Assinar a newsletter<span class="sr-only"> (abre em nova aba)</span></a></div></section>"""
+    gravar("index.html", corpo, titulo="Circuito do Vinil BR · o maior mapeamento do vinil no Brasil",
+           descricao="Feiras de discos, lojas, bares de escuta e outros protagonistas da cultura do vinil no Brasil, com agenda, mapa, reportagens e dados.",
+           ativo="", js_extra=["home.js"])
+    return {"placar": placar, "fds": ex.texto_periodo(fds), "no_fds": n_fds, "destaques": len(destaques), "editorial": editorial,
+            "lojas": [(r.get("Nome"), r.get("Estado")) for r in trio], "agenda30": len(em30),
+            "leia": (recente[0], recente[1].get("Título")) if recente else None}
