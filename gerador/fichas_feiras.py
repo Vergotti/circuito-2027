@@ -222,7 +222,7 @@ def conteudo(base, r, s, tabela_ibge, org, relac, tem_agenda):
         quadro_garimpo = ('<div class="share-box"><h2>Vai garimpar?</h2><p>Confira data, horário e entrada antes de sair. '
                           f'Mudanças de última hora são informadas pelo organizador{ig_txt}.</p>'
                           f'<a class="btn ghost" href="{base}feiras/?aba=proximas">Ver outras feiras próximas</a></div>')
-    linhas_rel = "".join(c.linha_feira(base, o) for o in relac)
+    linhas_rel = "".join(c.linha_feira(base, o, situacao="proxima") for o in relac)
     return f"""<div class="limite pagina-ficha">
 {c.trilha(base, [("Início", ""), ("Explore", "feiras/"), ("Feiras de vinil", "feiras/"), (nome, None)])}
 <article class="ficha">

@@ -56,18 +56,19 @@
     var areaMapa = el.querySelector(".mapa-area"), lista = el.querySelector(".mapa-lista"), aviso = el.querySelector(".mapa-aviso");
     var estado = { pontos: [], circulos: [], perto: null, sel: null };
 
-    Promise.all([carregarLeaflet(), carregarDados()]).then(function (res) {
+    var explore = modo === "explore";  /* Explore: os registros vêm da página (aba e filtros), não do mapa.json */
+    Promise.all([carregarLeaflet(), explore ? Promise.resolve(el._dados) : carregarDados()]).then(function (res) {
       var dados = res[1], L = window.L, MUN = dados.municipios;
       var celular = window.matchMedia("(max-width:680px)").matches;
       var mapa = L.map(areaMapa, {
         preferCanvas: true, zoomControl: true, attributionControl: true,
-        scrollWheelZoom: modo !== "homepage", dragging: !(modo === "homepage" && L.Browser.mobile), tap: false
+        scrollWheelZoom: modo !== "homepage" && !explore, dragging: !((modo === "homepage" || explore) && L.Browser.mobile), tap: false
       }).setView([-15.78, -50.5], celular ? 3 : 4);
       L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=" + CARTO_KEY, {
         subdomains: "abcd", maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>'
       }).addTo(mapa);
-      if (modo === "homepage") {
+      if (modo === "homepage" || explore) {
         mapa.once("click", function () { mapa.scrollWheelZoom.enable(); });
         if (L.Browser.mobile) {
           areaMapa.addEventListener("touchstart", function (ev) {
@@ -79,7 +80,7 @@
       /* Escala fixa para todo o acervo: o maior município sem localização exata, com todas as categorias */
       var porMunTodos = {};
       dados.registros.forEach(function (r) { if (r.la == null) porMunTodos[r.m] = (porMunTodos[r.m] || 0) + 1; });
-      var nmax = Math.max.apply(null, Object.keys(porMunTodos).map(function (k) { return porMunTodos[k]; }).concat([1]));
+      var nmax = explore ? (el._nmax() || 1) : Math.max.apply(null, Object.keys(porMunTodos).map(function (k) { return porMunTodos[k]; }).concat([1]));
       var k = Math.min(13, (celular ? 28 : 40) / Math.sqrt(nmax));
       function diametro(n) { return Math.round(2 * Math.max(R_MIN, k * Math.sqrt(n))); }
 
@@ -91,7 +92,7 @@
       }
       var camadaCirculos = L.layerGroup().addTo(mapa), camadaPontos = L.layerGroup().addTo(mapa), marcaVoce = null;
 
-      function selecionados() { return dados.registros.filter(function (r) { return ativos[r.c]; }); }
+      function selecionados() { return explore ? el._fonte() : dados.registros.filter(function (r) { return ativos[r.c]; }); }
       function linhaItem(r, comEndereco) {
         var tag = r.t ? '<span class="m-tag">' + esc(r.t) + "</span>" : "";
         var links = '<a class="m-ficha" href="' + RAIZ + r.u + '">Ver ficha</a>' + (r.i ? '<a href="' + esc(r.i) + '" target="_blank" rel="noopener noreferrer">Instagram<span class="sr-only"> (abre em nova aba)</span></a>' : "") + (r.s ? '<a href="' + esc(r.s) + '" target="_blank" rel="noopener noreferrer">Site<span class="sr-only"> (abre em nova aba)</span></a>' : "");
@@ -230,7 +231,20 @@
       });
 
       desenhar();
-      var foco = new URLSearchParams(location.search).get("id");
+      if (explore) {
+        /* escala fixa por aba: recalculada só quando a aba muda, nunca com os filtros */
+        el._redesenhar = function () { mapa.closePopup(); var n = el._nmax() || 1; k = Math.min(13, (celular ? 28 : 40) / Math.sqrt(n)); desenhar(); enquadrar(); };
+        /* Enquadra os municípios da seleção atual (com filtro de UF ou município); sem filtro geográfico, o Brasil */
+        function enquadrar() {
+          var cods = {}; selecionados().forEach(function (r) { cods[r.m] = 1; });
+          var pts = Object.keys(cods).filter(function (c) { return MUN[c]; }).map(function (c) { return [MUN[c][2], MUN[c][3]]; });
+          if (!el._geo || !el._geo() || !pts.length) { mapa.setView([-15.78, -50.5], celular ? 3 : 4); return; }
+          mapa.fitBounds(L.latLngBounds(pts).pad(0.15), { maxZoom: 10 });
+        }
+        enquadrar();
+        el._ajustar = function () { mapa.invalidateSize(); };
+      }
+      var foco = explore ? null : new URLSearchParams(location.search).get("id");
       if (foco) {
         var alvo = dados.registros.filter(function (r) { return r.u.split("/")[1] === foco; })[0];
         if (alvo && alvo.la != null) { var p = estado.pontos.filter(function (x) { return x._grupo.indexOf(alvo) > -1; })[0]; mapa.setView([alvo.la, alvo.lo], 15); if (p) p.openPopup(); }
@@ -288,7 +302,8 @@
   } else fichas.forEach(iniciarFicha);
 
   /* O mapa só é baixado quando o bloco chega perto da área visível */
-  var blocos = document.querySelectorAll("[data-mapa]");
+  window.CircuitoMapa = { iniciar: iniciar };
+  var blocos = document.querySelectorAll("[data-mapa]:not([data-mapa=explore])");
   if ("IntersectionObserver" in window) {
     var obs = new IntersectionObserver(function (ents) {
       ents.forEach(function (en) { if (en.isIntersecting) { obs.unobserve(en.target); iniciar(en.target); } });

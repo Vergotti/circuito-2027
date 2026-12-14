@@ -132,7 +132,7 @@ def conteudo_componentes(base, registros, tabela_ibge):
     hoje = datetime.datetime.now(FUSO).date().isoformat()
     proximas = sorted((r for r in registros["Feiras"] if r.get("Tipo") == "Proxima" and r.get("Data", "")[:10] >= hoje),
                       key=lambda r: (r["Data"], r["Nome do Evento"]))[:3]
-    feiras_html = "".join(c.linha_feira(base, r) for r in proximas) or c.estado_vazio(
+    feiras_html = "".join(c.linha_feira(base, r, situacao="proxima") for r in proximas) or c.estado_vazio(
         base, "Nenhuma feira próxima", "Não há feiras com data futura na planilha neste momento.", [("Ver o Explore", "feiras/")])
     lojas = [r for r in registros["Lojas"] if r.get("Instagram") and r.get("Endereço")][:3]
     bar = next((r for r in registros["Bares de Escuta"] if r.get("Instagram")), registros["Bares de Escuta"][0])
@@ -335,13 +335,13 @@ def main():
 
     # Operação 3.1: fichas de feiras, uma por linha da aba Feiras lida nesta execução
     import fichas_feiras
-    def gravar(rel, texto, titulo="", descricao="", cabeca="", bruto=False, ativo="explore"):
+    def gravar(rel, texto, titulo="", descricao="", cabeca="", bruto=False, ativo="explore", js_extra=()):
         destino = os.path.join(saida, *rel.split("/"))
         if os.path.exists(destino):
             raise RuntimeError("endereço repetido")  # nenhuma ficha pode sobrescrever outra
         os.makedirs(os.path.dirname(destino), exist_ok=True)
         conteudo_final = texto if bruto else pagina(base_path, titulo, texto, ativo=ativo, descricao=descricao,
-                                                   noindex=teste, mapa=True, cabeca=cabeca)
+                                                   noindex=teste, mapa=True, cabeca=cabeca, js_extra=js_extra)
         with open(destino, "w", encoding="utf-8", newline="") as f:
             f.write(conteudo_final)
     agora_utc = datetime.datetime.now(datetime.timezone.utc)
@@ -390,6 +390,28 @@ def main():
                     + ("\n**Uma ficha por linha em todas as categorias, sem endereço repetido.**\n\n" if integra else "\n**DIVERGÊNCIA: publicação bloqueada.**\n\n"))
     if not integra:
         log("   BLOQUEADO: número de fichas diferente do número de linhas ou endereço repetido.")
+        return 5
+
+    # Operação 3.3: Explore, página principal e acervo de feiras
+    import explore
+    cont_e = explore.gerar(registros, tabela_ibge, datetime.datetime.now(FUSO).date(), base_path, RAIZ, saida, gravar)
+    ab = cont_e["abas"]
+    soma = sum(ab.values())
+    ok_e = soma == len(registros["Feiras"])
+    paginas += 1 + len(cont_e["anos"])
+    log(f"   Explore: próximas {ab['proximas']} · recorrentes {ab['recorrentes']} · previstas {ab['previstas']} · realizadas {ab['realizadas']} (soma {soma} de {len(registros['Feiras'])})")
+    log(f"   Agenda do fim de semana: {cont_e['fds']} · {cont_e['no_fds']} feiras em {cont_e['ufs_fds']} UFs · destaques: {cont_e['destaques']} ({'seleção editorial' if cont_e['editorial'] else 'ordem cronológica'}) · arquivo por ano: {', '.join(cont_e['anos'])}")
+    if resumo_md_f:
+        with open(resumo_md_f, "a", encoding="utf-8") as f:
+            f.write("## Explore\n\n| Aba | Feiras |\n| --- | ---: |\n"
+                    f"| Próximas | {ab['proximas']} |\n| Recorrentes | {ab['recorrentes']} |\n| Previstas | {ab['previstas']} |\n| Realizadas | {ab['realizadas']} |\n"
+                    f"| **Soma das abas · linhas da aba Feiras** | **{soma} · {len(registros['Feiras'])}** |\n\n"
+                    f"Agenda do fim de semana: {cont_e['fds']}, {cont_e['no_fds']} feiras em {cont_e['ufs_fds']} UFs. "
+                    f"Destaques: {cont_e['destaques']} ({'seleção editorial' if cont_e['editorial'] else 'ordem cronológica, sem marcação na coluna Destaque'}). "
+                    f"Arquivo por ano: {', '.join(cont_e['anos'])}.\n\n"
+                    + ("**Cada feira em exatamente uma aba.**\n\n" if ok_e else "**DIVERGÊNCIA nas abas: publicação bloqueada.**\n\n"))
+    if not ok_e:
+        log("   BLOQUEADO: a soma das abas do Explore difere do número de linhas da aba Feiras.")
         return 5
     with open(os.path.join(saida, "dados", "resumo.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in resumo.items() if k != "gerado_em_texto"}, f, ensure_ascii=False, indent=1)

@@ -372,3 +372,73 @@ div.row .meta{line-height:1.45;margin-top:2px}
 .pin-dot.branco::after{background:var(--vermelho)}
 @media (max-width:680px){.ficha-info>div{grid-template-columns:1fr;gap:3px}.ficha-address{font-size:20px}}
 .rel-sub{font-family:var(--dados);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--vermelho-texto);margin:18px 0 0}
+/* Explore v1.1 · página principal e acervo (operação 3.3) */
+.pagina-explore{padding:18px var(--margem) 20px}
+.page-head{display:flex;align-items:flex-end;gap:44px;border-bottom:3px solid var(--preto);padding:14px 0 22px;margin-bottom:30px;flex-wrap:wrap}
+.page-head .kicker{font-family:var(--dados);font-weight:700;font-size:14px;letter-spacing:.14em;color:var(--vermelho-texto);margin:0 0 6px}
+.page-head h1{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:clamp(44px,5.4vw,76px);line-height:.98;margin:0}
+.page-head .desc{flex:0 1 52ch;margin:0;padding-bottom:4px;font-size:16.5px;line-height:1.6;color:var(--escuro)}
+.page-head .desc b{color:var(--preto)}
+.page-head .desc a{color:var(--vermelho-texto);font-weight:700}
+.agenda{margin-bottom:44px}
+.explore-grid{display:grid;grid-template-columns:372px 1fr;gap:38px;align-items:start}
+.agenda-card{background:var(--azul);padding:26px 26px 20px;border-top:6px solid var(--vermelho)}
+.agenda-card h2{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:39px;line-height:1.04;margin:0 0 14px}
+.agenda-card .period{font-family:var(--dados);font-weight:700;font-size:14.5px;color:var(--vermelho-texto);margin:0 0 8px}
+.agenda-card .count{font-size:17px;line-height:1.45;margin:0 0 20px}
+.agenda-card .count b{font-family:var(--titulo);font-weight:400;font-size:34px;display:block;line-height:1.1}
+.agenda-links{margin-top:20px;border-top:1px solid var(--linha-forte)}
+.agenda-links a{display:flex;justify-content:space-between;align-items:center;width:100%;border-bottom:1px solid var(--linha);padding:11px 2px;min-height:44px;font-weight:700;font-size:14.5px;color:var(--preto);text-decoration:none}
+.agenda-links a span{color:var(--vermelho-texto);font-weight:900}
+.agenda-links a:hover{background:rgba(255,255,255,.55)}
+.subhead .linkbtn{margin-left:auto}
+.recorr-note{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:1px solid var(--linha-forte);border-left:6px solid var(--preto);padding:14px 18px;margin-top:18px;background:var(--branco)}
+.recorr-note p{margin:0;font-size:14.5px;line-height:1.55;color:var(--escuro);flex:1;min-width:240px}
+.recorr-note p b{color:var(--preto)}
+.acervo-head{display:flex;align-items:flex-end;gap:40px;flex-wrap:wrap;margin-bottom:0}
+.acervo-head h2{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:40px;line-height:1;margin:0}
+.acervo-head .desc{flex:0 1 56ch;margin:0;padding-bottom:2px;color:var(--escuro);font-size:15.5px;line-height:1.55}
+.tabs{display:flex;gap:0;border-bottom:3px solid var(--preto);margin-top:22px;flex-wrap:wrap}
+.tabs a{border-bottom:5px solid transparent;margin-bottom:-3px;min-height:56px;padding:10px 20px 8px;font-family:var(--titulo);font-size:21px;text-transform:uppercase;letter-spacing:.02em;color:var(--cinza-texto);display:flex;align-items:baseline;gap:9px;text-decoration:none}
+.tabs a .cnt{font-family:var(--dados);font-size:12px;font-weight:700;background:var(--azul);color:var(--preto);padding:2px 7px}
+.tabs a:hover{color:var(--preto)}
+.tabs a[aria-selected="true"]{color:var(--preto);border-bottom-color:var(--vermelho)}
+.tabs a[aria-selected="true"] .cnt{background:var(--vermelho-texto);color:var(--branco)}
+.tab-note{font-size:14.5px;color:var(--escuro);line-height:1.55;margin:14px 0 0;max-width:84ch}
+.tab-arquivo{font-family:var(--dados);font-size:12px;margin:8px 0 0;color:var(--escuro)}
+.tab-arquivo a{color:var(--vermelho-texto);font-weight:700}
+.filters{margin-top:18px;border:1px solid var(--linha-forte);background:var(--azul-claro);padding:16px 18px 14px}
+.filters-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr auto;gap:12px;align-items:end;margin:0}
+.field label{display:block;font-family:var(--dados);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--escuro);margin-bottom:6px}
+.field input,.field select{width:100%;min-height:48px;border:1px solid var(--linha-forte);background:var(--branco);padding:10px 12px;font:inherit;font-size:15px;color:var(--preto);border-radius:0}
+.field select:disabled{background:var(--azul);color:var(--cinza-texto)}
+.mode-toggle{display:flex;border:1px solid var(--preto);background:var(--branco)}
+.mode-toggle button{border:0;background:var(--branco);min-height:48px;padding:10px 20px;font-weight:900;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+.mode-toggle button[aria-pressed="true"]{background:var(--preto);color:var(--branco)}
+.results-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.results-count{font-family:var(--dados);font-size:13px;font-weight:700}
+.results-count b{color:var(--vermelho-texto)}
+.clear-all{background:none;border:0;color:var(--vermelho-texto);font-weight:900;font-size:13.5px;min-height:38px;padding:6px 4px;text-decoration:underline}
+.near-btn{margin-left:auto}
+.near-btn[hidden],.explore-mapa[hidden],.list-wrap[hidden],.tab-arquivo[hidden]{display:none}
+.list-wrap{margin-top:8px}
+.load-more{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 0 8px}
+.load-more .shown{font-family:var(--dados);font-size:12px;color:var(--escuro)}
+.explore-mapa{margin-top:14px}
+@media (max-width:1080px){.explore-grid{grid-template-columns:320px 1fr;gap:28px}.filters-grid{grid-template-columns:1fr 1fr 1fr}}
+@media (max-width:900px){.explore-grid{grid-template-columns:1fr}}
+@media (max-width:680px){
+  .page-head{gap:14px;padding-bottom:18px;margin-bottom:24px}
+  .page-head h1{font-size:42px}
+  .page-head .desc{flex:1 0 100%;font-size:15.5px}
+  .agenda-card h2{font-size:34px}
+  .acervo-head h2{font-size:32px}
+  .tabs a{font-size:16px;padding:10px 11px 8px;min-height:50px}
+  .filters{padding:14px}
+  .filters-grid{grid-template-columns:1fr 1fr}
+  .field.search-field{grid-column:1/-1}
+  .mode-toggle{grid-column:1/-1}
+  .mode-toggle button{flex:1}
+  .near-btn{margin-left:0}
+}
+

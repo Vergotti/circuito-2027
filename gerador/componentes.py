@@ -95,10 +95,22 @@ def trilha(base, itens):
     return f'<nav class="crumbs" aria-label="Você está aqui">{"".join(partes)}</nav>'
 
 
-def linha_feira(base, r):
+STATUS_FEIRA = {"proxima": ("●", "Próxima"), "recorrente": ("↻", "Recorrente"), "prevista": ("◷", "Prevista"),
+                "realizada": ("✓", "Realizada"), "adiada": ("▸", "Adiada"), "cancelada": ("✕", "Cancelada")}
+
+
+def linha_feira(base, r, situacao=None, destaque=False):
+    """Linha de feira do Explore v1.1: selo de data, etiquetas (destaque da redação só no bloco de destaques;
+    situação nas listas do acervo e em "Também no Circuito"), nome e dados."""
     d = data_feira(r.get("Data"))
     quando = f"{d.day:02d}/{d.month:02d}/{d.year}" if d else "Recorrente"
-    tags = '<span class="tags"><span class="tag">Destaque da redação</span></span>' if str(r.get("Destaque", "")).strip().lower() == "sim" else ""
+    t = []
+    if destaque:
+        t.append('<span class="tag">Destaque da redação</span>')
+    if situacao in STATUS_FEIRA:
+        s, rot = STATUS_FEIRA[situacao]
+        t.append(f'<span class="tag st-{situacao}">{s} {rot}</span>')
+    tags = f'<span class="tags">{"".join(t)}</span>' if t else ""
     meta = [f'<span class="mono">{e(r.get("Cidade", ""))} · {e(r.get("Estado", ""))}</span> · {quando}']
     if r.get("Local"):
         meta.append(e(r["Local"]))
@@ -222,7 +234,13 @@ def bloco_mapa(modo="completo", categorias=None, titulo="Mapa do Circuito"):
         filtros = ('<div class="mapa-barra" role="group" aria-label="Categorias no mapa"><span class="rot">Mostrar</span>'
                    + "".join(f'<button type="button" class="m-filtro" data-filtro="{c}" aria-pressed="true">{rot[c]}</button>' for c in cats)
                    + '<button type="button" class="m-perto" data-perto>◎ Perto de mim</button></div>')
-    lista = '<div class="mapa-lista" aria-live="polite"></div>' if modo == "completo" else ""
+    lista = '<div class="mapa-lista" aria-live="polite"></div>' if modo in ("completo", "explore") else ""
+    if modo == "explore":  # Explore v1.1: legenda de feiras; pontos exatos só com coordenadas confiáveis
+        return (f'<div class="mapa" data-mapa="explore" data-categorias="feiras" role="region" aria-label="{e(titulo)}">'
+                f'<div class="mapa-corpo"><div class="mapa-area"></div>{lista}<p class="mapa-aviso" role="status" hidden></p></div>'
+                '<div class="mapa-legenda"><span><i class="lg-mun"></i>Círculo numerado: quantidade de feiras por município, em escala fixa</span>'
+                '<span><i class="lg-loja"></i>Ponto vermelho e branco: localização física exata, quando há coordenadas confiáveis</span>'
+                '<span class="nota">Sem coordenadas confiáveis, a feira é representada pelo município.</span></div></div>')
     return (f'<div class="mapa" data-mapa="{modo}" data-categorias="{",".join(cats)}" role="region" aria-label="{e(titulo)}">{filtros}'
             f'<div class="mapa-corpo"><div class="mapa-area"></div>{lista}<p class="mapa-aviso" role="status" hidden></p></div>'
             '<div class="mapa-legenda"><span><i class="lg-loja"></i>Loja física: endereço exato</span><span><i class="lg-bar"></i>Bar de escuta: endereço exato</span>'
