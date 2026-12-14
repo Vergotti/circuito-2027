@@ -236,15 +236,38 @@
       desenhar();
       if (explore) {
         /* escala fixa por aba: recalculada só quando a aba muda, nunca com os filtros */
-        el._redesenhar = function () { mapa.closePopup(); var n = el._nmax() || 1; k = Math.min(13, (celular ? 28 : 40) / Math.sqrt(n)); desenhar(); enquadrar(); };
+        /* Perto de mim vindo da página (Conheça): mesmo comportamento do mapa completo aprovado na 2.4, com
+           centralização e aproximação no ponto de referência, marca da referência e lista lateral por distância */
+        var marcaRef = null;
+        el._redesenhar = function () {
+          mapa.closePopup();
+          var n = el._nmax() || 1; k = Math.min(13, (celular ? 28 : 40) / Math.sqrt(n));
+          var pp = el._perto ? el._perto() : null;
+          estado.perto = pp ? [pp.lat, pp.lng] : null;
+          desenhar(); listar();
+          if (marcaRef) { mapa.removeLayer(marcaRef); marcaRef = null; }
+          /* alvo branco com anel vermelho: não se confunde com ponto de loja nem com círculo de município */
+          if (pp) marcaRef = L.circleMarker(estado.perto, { radius: 7, color: "#D94747", fillColor: "#F2F2EE", fillOpacity: 1, weight: 4, interactive: false })
+            .addTo(mapa).bindTooltip(pp.voce ? "Você está aqui" : "Referência: " + pp.rotulo, { permanent: false, direction: "top" });
+          enquadrar();
+        };
         /* Enquadra os municípios da seleção atual (com filtro de UF ou município); sem filtro geográfico, o Brasil */
         function enquadrar() {
           var cods = {}; selecionados().forEach(function (r) { cods[r.m] = 1; });
           var pts = Object.keys(cods).filter(function (c) { return MUN[c]; }).map(function (c) { return [MUN[c][2], MUN[c][3]]; });
+          if (estado.perto) {
+            /* referência e os cinco pontos mais próximos no quadro; perto, aproximação de bairro (zoom 12 a 14) */
+            var prox = estado.pontos.map(function (p) { return p.getLatLng(); })
+              .sort(function (x, y) { return distKm(estado.perto, [x.lat, x.lng]) - distKm(estado.perto, [y.lat, y.lng]); }).slice(0, 5);
+            if (!prox.length) { mapa.setView(estado.perto, 12); return; }
+            mapa.fitBounds(L.latLngBounds([estado.perto].concat(prox)).pad(0.2), { maxZoom: 14 });
+            if (mapa.getZoom() > 12 && distKm(estado.perto, [prox[0].lat, prox[0].lng]) > 3) mapa.setZoom(12);
+            return;
+          }
           if (!el._geo || !el._geo() || !pts.length) { mapa.setView([-15.78, -50.5], celular ? 3 : 4); return; }
           mapa.fitBounds(L.latLngBounds(pts).pad(0.15), { maxZoom: 10 });
         }
-        enquadrar();
+        el._redesenhar();  /* primeira exibição já considera o Perto de mim ativo */
         el._ajustar = function () { mapa.invalidateSize(); };
       }
       var foco = explore ? null : new URLSearchParams(location.search).get("id");

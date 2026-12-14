@@ -163,7 +163,8 @@
   function atualizarMapa() {
     bloco._fonte = function () { return filtrados().map(function (r) { return { c: r.k, n: r.n, u: r.u, m: r.m, la: r.la, lo: r.lo, i: r.i, s: r.s, e: r.e, t: r.k === "bares" ? TAG_BAR[r.t] : "" }; }); };
     bloco._nmax = function () { return dados.meta.escala; };
-    bloco._geo = function () { return !!(estado.uf || estado.cidade || perto); };
+    bloco._geo = function () { return !!(estado.uf || estado.cidade); };
+    bloco._perto = function () { return perto; };
     if (!mapaIniciado) {
       mapaIniciado = true;
       var cat = {}; cat[dados.meta.chave] = dados.meta.rotulo;
@@ -176,7 +177,9 @@
 
   /* Perto de mim: localização do aparelho; sem ela, município de referência (sede do IBGE) */
   function ativarPerto(lat, lng, rotulo, codRef) {
-    perto = { lat: lat, lng: lng, rotulo: rotulo };
+    /* Conheça v1.6: ao ativar, a página passa para o modo Lista. A localização fica só na memória da página. */
+    perto = { lat: lat, lng: lng, rotulo: rotulo, voce: !codRef };
+    if (estado.modo !== "lista") { estado.modo = "lista"; gravarEndereco(true); }
     el.painel.hidden = true;
     if (codRef) {
       var fora = dados.registros.filter(function (r) { return String(r.m) === String(codRef) && r.la == null; }).length;
