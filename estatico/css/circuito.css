@@ -625,6 +625,10 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .conheca-grid,.leia-grid,.monitor-grid{grid-template-columns:1fr}
   .conheca-intro h3{font-size:31px}
   .catlist b{white-space:normal}
+  .catlist a{display:grid;grid-template-columns:1fr auto;grid-template-areas:"t s" "d d";column-gap:14px;row-gap:5px;align-items:baseline;padding:14px 16px;min-height:0}
+  .catlist a b{grid-area:t}
+  .catlist a .cd{grid-area:d}
+  .catlist a .go{grid-area:s;margin-left:0}
   .leia-feature{padding:22px 20px}
   .leia-feature h3{font-size:35px}
   .disc{width:84px;height:84px}
