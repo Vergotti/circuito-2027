@@ -69,7 +69,10 @@
 /* Componentes (operação 2.3): VER MAIS / VER MENOS e Compartilhar */
 (function () {
   "use strict";
-  document.querySelectorAll(".ver-mais").forEach(function (botao) {
+  /* Também para listas montadas depois do carregamento (busca global): window.CircuitoVerMais(contêiner) */
+  function ligar(raiz) { raiz.querySelectorAll(".ver-mais:not([data-ligado])").forEach(function (botao) { botao.setAttribute("data-ligado", ""); ligarUm(botao); }); }
+  window.CircuitoVerMais = ligar;
+  function ligarUm(botao) {
     var bloco = document.getElementById(botao.getAttribute("aria-controls"));
     if (!bloco) return;
     var linhas = Array.prototype.slice.call(bloco.querySelectorAll(botao.getAttribute("data-itens") || ".barrow"));
@@ -98,7 +101,8 @@
       }
     });
     aplicar();
-  });
+  }
+  ligar(document);
   document.querySelectorAll("[data-compartilhar]").forEach(function (b) {
     b.addEventListener("click", function () {
       var dados = { title: document.title, url: location.href };

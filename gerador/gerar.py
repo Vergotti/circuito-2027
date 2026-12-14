@@ -436,6 +436,21 @@ def main():
     if not ok_k:
         log("   BLOQUEADO: listagem do Conheça diferente do número de linhas da aba.")
         return 5
+
+    # Operação 4.1: busca global
+    import busca
+    cont_b = busca.gerar(registros, datetime.datetime.now(FUSO).date(), base_path, saida, gravar)
+    paginas += 1
+    esperado = sum(cont_b["por_aba"].values())
+    ok_b = cont_b["indice"] == esperado == sum(len(registros[a]) for a in cont_b["por_aba"])
+    log(f"   Busca global: {cont_b['indice']} registros no índice ({esperado} esperados)")
+    if resumo_md_f:
+        with open(resumo_md_f, "a", encoding="utf-8") as f:
+            f.write(f"## Busca global\n\n{cont_b['indice']} registros no índice, {esperado} nas sete categorias. "
+                    + ("**Todos os registros pesquisáveis.**\n\n" if ok_b else "**DIVERGÊNCIA no índice: publicação bloqueada.**\n\n"))
+    if not ok_b:
+        log("   BLOQUEADO: índice da busca diferente do número de registros.")
+        return 5
     with open(os.path.join(saida, "dados", "resumo.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in resumo.items() if k != "gerado_em_texto"}, f, ensure_ascii=False, indent=1)
     if not teste:
