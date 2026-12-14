@@ -14,6 +14,7 @@ import html
 import re
 
 import componentes as c
+import textos
 import conheca as k
 import explore as ex
 import fichas_feiras as ff
@@ -142,7 +143,7 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
 <p>Uma plataforma independente dedicada a mapear, documentar e divulgar a cultura do vinil no país. Encontre feiras, lojas de discos, bares de escuta e outros protagonistas dessa cena, além de reportagens, guias e análises de dados.</p></div></section>
 <section class="scoreboard" aria-label="Placar do mapeamento"><div class="limite"><div class="score-head"><h2>Placar do mapeamento</h2><p>Totais do acervo do Circuito</p><a class="linkbtn" href="{base}monitor/">Análises no Monitor →</a></div>
 <div class="scores">{"".join(f'<div class="score"><b>{n}</b><span>{e(r)}</span></div>' for n, r in placar)}</div></div></section>
-<section class="block limite" id="explore">{sec_head("01", "Explore", "Descubra as próximas feiras de discos pelo Brasil, acompanhe a agenda de eventos e consulte o histórico de edições realizadas.")}
+<section class="block limite" id="explore">{sec_head("01", "Explore", e(textos.texto("explore")))}
 <div class="explore-grid"><div class="agenda-card"><h3>Agenda do Fim de Semana</h3>
 <p class="period">{e(ex.texto_periodo(fds))}</p>
 <p class="count"><b>{n_fds} {"feira" if n_fds == 1 else "feiras"}</b>em {len(ufs_fds)} {"unidade" if len(ufs_fds) == 1 else "unidades"} da Federação</p>
@@ -154,19 +155,19 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
 <a href="{base}feiras/?aba=realizadas#acervo">Feiras realizadas <span aria-hidden="true">→</span></a></div></div>
 <div data-home-feiras><div class="subhead"><h3 data-titulo>{"Destaques da redação" if editorial else "Próximas feiras"}</h3><span class="scope" data-escopo>no Brasil todo</span><a class="linkbtn" href="{link_fds}">Todas as {n_fds} {"feira" if n_fds == 1 else "feiras"} →</a></div>
 <div class="rows" data-linhas>{destaques_html}</div></div></div></section>
-<section class="block tint" id="conheca"><div class="limite">{sec_head("02", "Conheça", "Descubra lojas de discos, bares de escuta, organizadores, leilões e fabricantes que movimentam a cultura do vinil no Brasil.",
+<section class="block tint" id="conheca"><div class="limite">{sec_head("02", "Conheça", e(textos.texto("conheca")),
                  acoes=f'<div class="conheca-actions"><button class="btn red" type="button" data-home-perto aria-pressed="false">Perto de mim</button><a class="btn ghost" href="{base}lojas/">Diretório de lojas</a></div>')}
 <div class="conheca-grid"><div data-home-lojas><div class="subhead"><h3 data-titulo>Lojas em destaque</h3><span class="scope" data-escopo>no Brasil todo</span><a class="linkbtn" href="{base}lojas/">VER TODAS →</a></div>
 <div class="rows" data-linhas>{lojas_html}</div><p class="perto-fora" data-aviso hidden></p></div>
 <div><div class="subhead"><h3>Também no mapeamento</h3></div><div class="catlist">{cats}</div></div></div></div></section>
 <section class="block limite" id="mapa"><div class="sec-head head-side"><h2>Mapa do Circuito</h2>
-<p class="desc">Feiras, lojas físicas e online, bares de escuta, organizadores, leilões e fabricantes, por município, em uma única visualização do mapeamento.</p>
+<p class="desc">{e(textos.texto("mapa"))}</p>
 <a class="linkbtn" href="{base}mapa/">Abrir o Mapa do Circuito →</a></div>
 {c.bloco_mapa("homepage", ["feiras", "lojas", "online", "bares", "organizadores", "leiloes", "fabricantes"], titulo="Mapa do Circuito")}
 <div class="map-cta"><p>Todo o mapeamento em um só mapa <span class="mono">· por município, com filtros por categoria</span></p><a class="btn red" href="{base}mapa/">Abrir o Mapa do Circuito →</a></div></section>
-<section class="block limite" id="leia">{sec_head("03", "Leia", "Reportagens, crônicas e guias publicados integralmente no Circuito, ligados às feiras, às lojas e ao mapa.", ("Arquivo de Leia", f"{base}leia/"))}
+<section class="block limite" id="leia">{sec_head("03", "Leia", e(textos.texto("leia")), ("Arquivo de Leia", f"{base}leia/"))}
 <div class="leia-grid">{leia_html}<div class="leia-list">{leia_lista}</div></div></section>
-<section class="block tint" id="monitor"><div class="limite">{sec_head("04", "Monitor", "Análises e visualizações sobre a cultura do vinil no Brasil, com fonte, método e data de atualização em cada indicador.")}
+<section class="block tint" id="monitor"><div class="limite">{sec_head("04", "Monitor", e(textos.texto("monitor")))}
 <div class="monitor-grid"><div class="chart-card"><span class="tag soft">Rankings estaduais</span>
 {bloco_ranking("Top 5 · lojas físicas mapeadas", rk_lojas, f"Lojas físicas por unidade da Federação, em número absoluto de registros. Situação em {data_ger}. Fonte: mapeamento do Circuito do Vinil BR.")}
 </div>
@@ -174,7 +175,7 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
 <p>O retrato do mapeamento ao longo do tempo, com distribuição geográfica e rankings estaduais e municipais.</p>
 <ul><li>Feiras de discos <span aria-hidden="true">→</span></li><li>Lojas físicas e online <span aria-hidden="true">→</span></li><li>Bares de escuta <span aria-hidden="true">→</span></li><li>Geografia e evolução <span aria-hidden="true">→</span></li></ul>
 <a class="btn red" href="{base}monitor/">Entrar no Monitor →</a></div></div></div></section>
-<section class="block limite" id="participe">{sec_head("05", "Participe", "Contribua com o mapeamento do Circuito. Envie informações sobre feiras e lugares, sugira correções ou fale com a redação.")}
+<section class="block limite" id="participe">{sec_head("05", "Participe", e(textos.texto("participe")))}
 <div class="part-grid">
 <a href="{base}participe/"><b>Enviar uma feira</b><span class="pd">Data, cidade, local e organização de uma próxima edição.</span></a>
 <a href="{base}participe/"><b>Indicar um lugar</b><span class="pd">Loja física, loja online, bar de escuta ou outra iniciativa.</span></a>

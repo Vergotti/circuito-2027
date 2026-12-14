@@ -15,6 +15,7 @@ import json
 import os
 
 import componentes as c
+import textos
 import fichas_conheca as fc
 
 e = html.escape
@@ -219,7 +220,7 @@ def gerar(registros, tabela_ibge, hoje, base, saida, gravar):
     corpo = f"""<div class="limite pagina-explore" data-capa-conheca>
 {c.trilha(base, [("Início", ""), ("Conheça", None)])}
 <div class="page-head"><div><p class="kicker">02 CONHEÇA</p><h1>Conheça</h1></div>
-<p class="desc">O mapeamento de quem faz o vinil girar no Brasil: <b>lojas, bares de escuta, organizadores, leilões e fabricantes</b>, cidade a cidade, com página própria para cada categoria e cada registro.</p></div>
+<p class="desc">{e(textos.texto("conheca"))}</p></div>
 <div class="capa-grid"><div class="destaque-card"><h2>Lojas físicas</h2>
 <p class="count"><b>{totais["Lojas"]["n"]} lojas</b>mapeadas pelo Circuito em todo o Brasil</p>
 <a class="btn" href="{base}lojas/">Ver todas →</a>

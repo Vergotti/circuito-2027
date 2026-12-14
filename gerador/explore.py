@@ -17,6 +17,7 @@ import json
 import os
 
 import componentes as c
+import textos
 import fichas_feiras as ff
 
 e = html.escape
@@ -194,7 +195,7 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, saida, gravar):
     corpo = f"""<div class="limite pagina-explore">
 {c.trilha(base, [("Início", ""), ("Explore", "feiras/"), ("Feiras de vinil", None)])}
 <div class="page-head"><div><p class="kicker">01 EXPLORE</p><h1>Feiras de vinil</h1></div>
-<p class="desc">Consulte a <b>agenda futura</b> e explore o <b>acervo histórico</b> de feiras de discos de vinil cadastradas no Circuito, cidade a cidade, em todo o Brasil.</p></div>
+<p class="desc">{e(textos.texto("explore"))}</p></div>
 {agenda}
 {acervo}
 </div>"""
