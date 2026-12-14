@@ -144,7 +144,7 @@ def ics(r, url_ficha, agora_utc):
     linhas = [
         "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Circuito do Vinil BR//Feiras//PT-BR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
         "BEGIN:VEVENT",
-        f"UID:{r['_id']}@circuitodovinil.com.br",
+        f"UID:circuitodovinil-feira-{r['_id']}",  # sem "@": nada com formato de e-mail nos arquivos públicos
         f"DTSTAMP:{agora_utc.strftime('%Y%m%dT%H%M%SZ')}",
         f"DTSTART;VALUE=DATE:{ini.strftime('%Y%m%d')}",
         f"DTEND;VALUE=DATE:{(fim + datetime.timedelta(days=1)).strftime('%Y%m%d')}",  # fim exclusivo, regra do formato
@@ -207,8 +207,7 @@ def conteudo(base, r, s, tabela_ibge, org, relac, tem_agenda):
     ref = tabela_ibge.get(r.get("_ibge"), {})
     if pt:
         mapa = (f'<div class="loc-map" data-mapa-ficha="exato" data-lat="{pt[0]}" data-lng="{pt[1]}" '
-                f'role="img" aria-label="Mapa com a localização exata de {e(nome)}"></div>'
-                f'<p class="loc-note"><b>Localização física exata.</b> {e(r.get("Local", ""))}, {e(cidade)}, {e(uf)}.</p>')
+                f'role="img" aria-label="Mapa com a localização exata de {e(nome)}"></div>')  # exata: sem nota de precisão
     elif ref:
         mapa = (f'<div class="loc-map muni" data-mapa-ficha="municipio" data-lat="{ref["lat"]}" data-lng="{ref["lng"]}" '
                 f'role="img" aria-label="Mapa com círculo no município de {e(cidade)}, {e(uf)}"></div>'

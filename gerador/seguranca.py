@@ -17,7 +17,8 @@ PADROES = {
     "token de acesso": re.compile(r"\bya29\.[0-9A-Za-z_\-]{20,}"),
     "endereço de e-mail": re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"),
 }
-EXTENSOES_TEXTO = {".html", ".htm", ".json", ".js", ".css", ".txt", ".xml", ".csv", ".md", ".svg", ".log", ""}
+# Tudo é tratado como texto (inclusive tipos novos, como .ics), exceto os binários conhecidos abaixo.
+EXTENSOES_BINARIAS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff", ".woff2", ".ttf", ".otf", ".pdf", ".zip", ".gz"}
 
 
 def _arquivos(pastas_e_arquivos):
@@ -52,7 +53,7 @@ def varrer(alvos, protegidos, sheet_id=""):
         ext = os.path.splitext(caminho)[1].lower()
         with open(caminho, "rb") as f:
             bruto = f.read()
-        if ext not in EXTENSOES_TEXTO:
+        if ext in EXTENSOES_BINARIAS:
             texto = bruto.decode("latin-1")  # binários: confere só sinais de credencial
             alvos_padrao = {k: v for k, v in PADROES.items() if k != "endereço de e-mail"}
         else:
@@ -63,6 +64,6 @@ def varrer(alvos, protegidos, sheet_id=""):
                 problemas.append((caminho, tipo))
         if sheet_id and sheet_id in texto:
             problemas.append((caminho, "ID da planilha-mãe"))
-        if ext in EXTENSOES_TEXTO and any(v in texto for v in protegidos):
+        if ext not in EXTENSOES_BINARIAS and any(v in texto for v in protegidos):
             problemas.append((caminho, "valor de coluna ou aba fora da allowlist"))
     return conferidos, problemas

@@ -248,16 +248,34 @@
   function iniciarFicha(el) {
     carregarLeaflet().then(function () {
       var L = window.L, celular = window.matchMedia("(max-width: 680px)").matches;
-      var lat = parseFloat(el.getAttribute("data-lat")), lng = parseFloat(el.getAttribute("data-lng"));
-      var exato = el.getAttribute("data-mapa-ficha") === "exato";
-      var mapa = L.map(el, { center: [lat, lng], zoom: exato ? 15 : 10, scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: false, zoomControl: true });
+      var tipo = el.getAttribute("data-mapa-ficha"), cfg = null;
+      if (tipo === "conheca") { try { cfg = JSON.parse(el.getAttribute("data-pontos")); } catch (x) { return; } }
+      var lat = cfg ? cfg.centro[0] : parseFloat(el.getAttribute("data-lat")), lng = cfg ? cfg.centro[1] : parseFloat(el.getAttribute("data-lng"));
+      var exato = tipo === "exato";
+      var mapa = L.map(el, { center: [lat, lng], zoom: cfg ? cfg.zoom : (exato ? 15 : 10), scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: false, zoomControl: true });
       L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=" + CARTO_KEY, {
         subdomains: "abcd", maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>'
       }).addTo(mapa);
-      var icone = exato ? L.divIcon({ className: "", html: '<span class="pin-dot"></span>', iconSize: [20, 20], iconAnchor: [10, 10] })
-                        : L.divIcon({ className: "", html: '<span class="muni-circle">1</span>', iconSize: [44, 44], iconAnchor: [22, 22] });
-      L.marker([lat, lng], { icon: icone, keyboard: false, interactive: false }).addTo(mapa);
+      if (cfg) {
+        /* Conheça: círculo do município com os registros sem localização exata e pontos exatos da categoria;
+           o registro da ficha fica em destaque */
+        if (cfg.c) {
+          var dc = Math.max(36, Math.round(28 + 12 * Math.sqrt(Math.max(0, cfg.c[2] - 1))));
+          L.marker([cfg.c[0], cfg.c[1]], { icon: L.divIcon({ className: "", html: '<span class="muni-circle" style="width:' + dc + "px;height:" + dc + 'px">' + cfg.c[2] + "</span>",
+            iconSize: [dc, dc], iconAnchor: [dc / 2, dc / 2] }), keyboard: false, interactive: false }).addTo(mapa);
+        }
+        cfg.p.forEach(function (p) {
+          var cls = "pin-dot" + (p[2] ? " current" : " outro") + (cfg.cor === "branco" ? " branco" : "");
+          var t = p[2] ? 20 : 12;
+          L.marker([p[0], p[1]], { icon: L.divIcon({ className: "", html: '<span class="' + cls + '"></span>', iconSize: [t, t], iconAnchor: [t / 2, t / 2] }),
+            keyboard: false, interactive: false, zIndexOffset: p[2] ? 1000 : 0 }).addTo(mapa);
+        });
+      } else {
+        var icone = exato ? L.divIcon({ className: "", html: '<span class="pin-dot"></span>', iconSize: [20, 20], iconAnchor: [10, 10] })
+                          : L.divIcon({ className: "", html: '<span class="muni-circle">1</span>', iconSize: [44, 44], iconAnchor: [22, 22] });
+        L.marker([lat, lng], { icon: icone, keyboard: false, interactive: false }).addTo(mapa);
+      }
       mapa.once("click", function () { mapa.scrollWheelZoom.enable(); });
     }).catch(function () { el.textContent = "Não foi possível carregar o mapa agora."; });
   }

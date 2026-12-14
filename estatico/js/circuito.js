@@ -72,13 +72,15 @@
   document.querySelectorAll(".ver-mais").forEach(function (botao) {
     var bloco = document.getElementById(botao.getAttribute("aria-controls"));
     if (!bloco) return;
-    var linhas = Array.prototype.slice.call(bloco.querySelectorAll(".barrow"));
+    var linhas = Array.prototype.slice.call(bloco.querySelectorAll(botao.getAttribute("data-itens") || ".barrow"));
+    var semMenos = botao.getAttribute("data-menos") === "nao";  /* listas que só crescem: o botão some no fim */
     var inicial = parseInt(botao.getAttribute("data-inicial"), 10) || 10;
     var passo = parseInt(botao.getAttribute("data-passo"), 10) || 0;
     var visiveis = inicial;
     function aplicar() {
       linhas.forEach(function (l, i) { l.hidden = i >= visiveis; });
       var tudo = visiveis >= linhas.length;
+      if (semMenos) { botao.parentNode.hidden = tudo; botao.setAttribute("aria-expanded", String(visiveis > inicial)); return; }
       botao.textContent = tudo ? "Ver menos" : "Ver mais";
       botao.setAttribute("aria-expanded", String(visiveis > inicial));
     }

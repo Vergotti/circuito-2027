@@ -126,6 +126,8 @@ def conteudo_componentes(base, registros, tabela_ibge):
     """Amostra dos componentes da operação 2.3 com dados reais (só campos da allowlist)."""
     import collections
     import componentes as c
+    import fichas_conheca as fc
+    ctx_fc = fc.preparar(registros, datetime.datetime.now(FUSO).date())
 
     hoje = datetime.datetime.now(FUSO).date().isoformat()
     proximas = sorted((r for r in registros["Feiras"] if r.get("Tipo") == "Proxima" and r.get("Data", "")[:10] >= hoje),
@@ -162,9 +164,9 @@ def conteudo_componentes(base, registros, tabela_ibge):
 </section>
 <section class="block tint" aria-label="Fichas"><div class="limite">
 <h2 class="t-titulo" style="font-size:25px;margin:0 0 18px">Fichas · referência: Conheça</h2>
-{c.ficha(base, "Lojas", lojas[0], "Loja física") if lojas else ""}
+{fc.conteudo(base, "Lojas", lojas[0], registros, tabela_ibge, ctx_fc) if lojas else ""}
 <hr style="border:0;border-top:3px solid var(--preto);margin:36px 0">
-{c.ficha(base, "Organizadores", org, "Organizador")}
+{fc.conteudo(base, "Organizadores", org, registros, tabela_ibge, ctx_fc)}
 </div></section>
 <section class="block limite" aria-labelledby="titulo-rankings">
 <div class="sec-head"><h2 id="titulo-rankings">Rankings · referência: Monitor v2.2</h2><p class="desc">Dez posições iniciais. Estados: VER MAIS mostra a lista completa. Cidades: mais dez por clique. VER MENOS volta às dez iniciais.</p></div>
@@ -333,12 +335,12 @@ def main():
 
     # Operação 3.1: fichas de feiras, uma por linha da aba Feiras lida nesta execução
     import fichas_feiras
-    def gravar(rel, texto, titulo="", descricao="", cabeca="", bruto=False):
+    def gravar(rel, texto, titulo="", descricao="", cabeca="", bruto=False, ativo="explore"):
         destino = os.path.join(saida, *rel.split("/"))
         if os.path.exists(destino):
             raise RuntimeError("endereço repetido")  # nenhuma ficha pode sobrescrever outra
         os.makedirs(os.path.dirname(destino), exist_ok=True)
-        conteudo_final = texto if bruto else pagina(base_path, titulo, texto, ativo="explore", descricao=descricao,
+        conteudo_final = texto if bruto else pagina(base_path, titulo, texto, ativo=ativo, descricao=descricao,
                                                    noindex=teste, mapa=True, cabeca=cabeca)
         with open(destino, "w", encoding="utf-8", newline="") as f:
             f.write(conteudo_final)
@@ -365,6 +367,27 @@ def main():
                     f"| Organizador ligado à ficha do organizador | {cont_f['organizador_ligado']} |\n"
                     f"| Mapa com ponto exato · por município | {cont_f['exato']} · {cont_f['municipio']} |\n\n"
                     + ("**Uma ficha por linha, sem endereço repetido.**\n\n" if integra else "**DIVERGÊNCIA: publicação bloqueada.**\n\n"))
+
+    # Operação 3.2: fichas do Conheça, seis categorias, uma por linha de cada aba lida nesta execução
+    import fichas_conheca
+    cont_c = fichas_conheca.gerar(registros, tabela_ibge, datetime.datetime.now(FUSO).date(), base_path,
+                                  os.environ.get("SITE_URL", "") or "https://circuitodovinil.com.br/", gravar)
+    linhas_md = []
+    for aba, n in cont_c.items():
+        pasta = os.path.join(saida, componentes.ROTA_CATEGORIA[aba])
+        no_disco_c = sum(1 for d in os.listdir(pasta) if os.path.isfile(os.path.join(pasta, d, "index.html"))) if os.path.isdir(pasta) else 0
+        ids_c = [r["_id"] for r in registros[aba]]
+        rep = len(ids_c) - len(set(ids_c))
+        ok = n["fichas"] == len(registros[aba]) == no_disco_c and rep == 0
+        integra = integra and ok
+        paginas += no_disco_c
+        log(f"   Fichas · {ROTULOS[aba]}: {no_disco_c} geradas para {len(registros[aba])} linhas · repetidos: {rep} · ponto exato: {n['exato']} · Como chegar: {n['como_chegar']} · texto descritivo: {n['texto']}")
+        linhas_md.append(f"| {ROTULOS[aba]} | {len(registros[aba])} | {no_disco_c} | {rep} | {n['exato']} | {n['como_chegar']} | {n['texto']} | {n['instagram']} | {n['site']} |\n")
+    if resumo_md_f:
+        with open(resumo_md_f, "a", encoding="utf-8") as f:
+            f.write("## Fichas do Conheça\n\n| Categoria | Linhas lidas | Fichas | Repetidos | Ponto exato | Como chegar | Texto descritivo | INSTAGRAM | Site oficial |\n"
+                    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n" + "".join(linhas_md)
+                    + ("\n**Uma ficha por linha em todas as categorias, sem endereço repetido.**\n\n" if integra else "\n**DIVERGÊNCIA: publicação bloqueada.**\n\n"))
     if not integra:
         log("   BLOQUEADO: número de fichas diferente do número de linhas ou endereço repetido.")
         return 5

@@ -196,7 +196,7 @@ div.row .meta{line-height:1.45;margin-top:2px}
 
 /* Rankings do Monitor: barras, lista e VER MAIS / VER MENOS */
 .barrow{display:grid;grid-template-columns:196px 1fr 108px;gap:14px;align-items:center;min-height:25px;margin-bottom:9px;font-size:13.5px}
-.barrow[hidden]{display:none}
+.barrow[hidden],.row[hidden],.ver-mais-row[hidden]{display:none}
 .barrow .lab{font-weight:700;line-height:1.3}
 .barrow .lab small{display:block;font-family:var(--dados);font-weight:400;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--cinza-texto);margin-top:1px}
 .barrow .bar{height:14px;background:var(--azul-claro);position:relative}
@@ -341,9 +341,9 @@ div.row .meta{line-height:1.45;margin-top:2px}
 .loc-map.leaflet-container .leaflet-control-attribution{background:rgba(17,17,17,.92);color:#E6E6E6;font-size:11px}
 .loc-map.leaflet-container .leaflet-control-attribution a{color:#F2F2EE;text-decoration:underline;text-decoration-color:var(--vermelho)}
 .loc-map.leaflet-container .leaflet-bar a{background:#1a1a1a;color:#F2F2EE;border-bottom-color:#3a3a3a;width:36px;height:36px;line-height:36px}
-.pin-dot{width:20px;height:20px;border-radius:50%;background:var(--vermelho);border:3px solid var(--branco);box-shadow:0 0 0 6px rgba(217,71,71,.35);position:relative}
+.pin-dot{display:block;box-sizing:border-box;width:20px;height:20px;border-radius:50%;background:var(--vermelho);border:3px solid var(--branco);box-shadow:0 0 0 6px rgba(217,71,71,.35);position:relative}
 .pin-dot::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--branco)}
-.muni-circle{width:44px;height:44px;border-radius:50%;background:rgba(217,71,71,.88);border:2px solid var(--branco);color:var(--branco);font-family:var(--dados);font-weight:700;display:flex;align-items:center;justify-content:center}
+.muni-circle{box-sizing:border-box;width:44px;height:44px;border-radius:50%;background:rgba(217,71,71,.88);border:2px solid var(--branco);color:var(--branco);font-family:var(--dados);font-weight:700;display:flex;align-items:center;justify-content:center}
 .loc-note{font-size:13.5px;line-height:1.6;color:var(--escuro);margin:12px 0 0}
 .loc-note b{color:var(--preto)}
 .related{margin-top:40px}
@@ -363,3 +363,12 @@ div.row .meta{line-height:1.45;margin-top:2px}
    inferior do celular nem dos painéis do cabeçalho. */
 .leaflet-container{isolation:isolate;z-index:0}
 .bottomnav{z-index:1100}
+/* Ficha do Conheça v1.6 (operação 3.2) */
+.ficha .edition{font-family:var(--dados);font-weight:700;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--vermelho-texto);margin:0}
+.row.is-static:hover{background:none}
+.pin-dot.outro{width:12px;height:12px;border-width:2px;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.pin-dot.outro::after{display:none}
+.pin-dot.branco{background:#F2F2EE;border-color:#1a1a1a}
+.pin-dot.branco::after{background:var(--vermelho)}
+@media (max-width:680px){.ficha-info>div{grid-template-columns:1fr;gap:3px}.ficha-address{font-size:20px}}
+.rel-sub{font-family:var(--dados);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--vermelho-texto);margin:18px 0 0}
