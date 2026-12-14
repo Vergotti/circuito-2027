@@ -8,7 +8,7 @@
   var MESES = "jan fev mar abr mai jun jul ago set out nov dez".split(" ");
   var SEMANA = "dom seg ter qua qui sex sáb".split(" ");
   var blocoF = document.querySelector("[data-home-feiras]"), blocoL = document.querySelector("[data-home-lojas]");
-  var intro = document.querySelector("[data-home-intro]"), botaoPerto = document.querySelector("[data-home-perto]");
+  var botaoPerto = document.querySelector("[data-home-perto]");
   if (!blocoF || !blocoL) return;
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function cidade() { try { var c = JSON.parse(localStorage.getItem("circuito-cidade") || "null"); return c && c.ibge ? c : null; } catch (x) { return null; } }
@@ -38,7 +38,6 @@
     var escopo = "em " + cid.nome + ", " + cid.uf;
     blocoF.querySelector("[data-escopo]").textContent = escopo;
     blocoL.querySelector("[data-escopo]").textContent = escopo;
-    intro.textContent = "Endereço, cidade e página própria de cada loja do mapeamento, " + escopo + ".";
     /* Feiras: até três marcadas na coluna Destaque dentro da cidade; sem marcação, as próximas em ordem cronológica */
     fetch(RAIZ + "dados/feiras-agenda.json").then(function (r) { return r.json(); }).then(function (j) {
       var daCidade = j.proximas.filter(function (f) { return String(f.m) === String(cid.ibge) && f.d; });
@@ -69,7 +68,6 @@
       linhas.innerHTML = original; original = null; aviso.hidden = true;
       blocoL.querySelector("[data-titulo]").textContent = "Lojas em destaque";
       botaoPerto.setAttribute("aria-pressed", "false");
-      intro.textContent = intro.textContent.replace(" Ordenadas pela distância até você.", "");
       return;
     }
     if (!navigator.geolocation) { aviso.innerHTML = 'Localização indisponível neste aparelho. Use o <a href="' + RAIZ + 'lojas/">Perto de mim em Lojas físicas</a>, com município de referência.'; aviso.hidden = false; return; }
@@ -83,7 +81,6 @@
         linhas.innerHTML = l.map(function (x) { return linhaLoja(x.r, x.d); }).join("");
         blocoL.querySelector("[data-titulo]").textContent = "Lojas perto de você";
         botaoPerto.setAttribute("aria-pressed", "true");
-        intro.textContent = intro.textContent + " Ordenadas pela distância até você.";
         aviso.innerHTML = '<a href="' + RAIZ + 'lojas/">Ver todas as lojas por distância →</a>';
       });
     }, function () {

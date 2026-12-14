@@ -498,8 +498,17 @@ div.row .meta{line-height:1.45;margin-top:2px}
 }
 /* Homepage · Estudo B v2.1 (operação 4.2) */
 .sec-head.head-side{align-items:flex-end;flex-wrap:nowrap;gap:40px}
-.sec-head.head-side .desc{flex:0 1 56ch;margin:0;padding-bottom:2px}
+.sec-head.head-side .desc{flex:0 1 60ch;margin:0;padding-bottom:2px;font-size:15.5px;line-height:1.55}
 .sec-head.head-side .linkbtn{display:inline-flex;align-items:flex-end;padding:6px 2px 4px;margin-left:auto;white-space:nowrap}
+.sec-head.head-side .conheca-actions{margin-left:auto;flex-wrap:nowrap;flex-shrink:0}
+@media (min-width:1241px){.sec-head.head-side h2{flex:0 0 330px}}
+@media (max-width:1240px) and (min-width:681px){
+  .sec-head.head-side{flex-wrap:wrap;gap:10px 24px}
+  .sec-head.head-side .desc{flex:1 0 100%;order:3;max-width:78ch}
+  .sec-head.head-side .linkbtn,.sec-head.head-side .conheca-actions{order:2}
+}
+.monitor-grid .chart-card{display:flex;flex-direction:column}
+.monitor-grid .ranking{flex:1;display:flex;flex-direction:column;justify-content:space-between}
 .ranking+.ranking{margin-top:26px}
 .ranking h3{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:23px;margin:10px 0 10px;line-height:1.12}
 .bar-row .pos{font-family:var(--dados);font-size:12px;color:var(--escuro);display:inline-block;min-width:30px}
@@ -602,6 +611,7 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .sec-head.head-side{flex-wrap:wrap;gap:10px 16px}
   .sec-head.head-side .desc{flex:1 0 100%;order:3;padding-bottom:0}
   .sec-head.head-side .linkbtn{order:2;margin-left:0}
+  .sec-head.head-side .conheca-actions{order:2;margin-left:0;flex-shrink:1}
   .inst-grid{grid-template-columns:1fr;gap:18px;padding:28px 18px 26px}
   .institutional h1{font-size:clamp(27px,9.2vw,36px)}
   .institutional p{font-size:16.5px;padding-left:16px}
