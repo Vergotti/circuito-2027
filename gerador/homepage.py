@@ -1,7 +1,7 @@
 """Homepage (operação 4.2), conforme o Estudo B v2.1 e a avaliação técnica aprovada.
 
 Ordem do Estudo B: apresentação institucional, placar do mapeamento, Explore (agenda do fim de semana e
-destaques), Conheça (lojas em destaque com rodízio, Perto de mim e as demais categorias), Mapa completo,
+destaques), Conheça (lojas em destaque com rodízio, Perto de mim e as demais categorias), Mapa do Circuito,
 Leia, Monitor (leitura da agenda) e Participe (com a newsletter).
 
 Regras aproveitadas das operações anteriores: fim de semana de quinta a domingo com feriado nacional; até três
@@ -33,6 +33,39 @@ def mes_leia(txt):
     return (int(m.group(2)), MES_ABREV[m.group(1).lower()])
 
 
+ANO_RANKING_FEIRAS = 2026  # ano de referência do ranking de feiras realizadas (definido na revisão da 4.2)
+
+
+def ranking_uf(contagem, limite=5):
+    """Ranking do Monitor: maior valor primeiro; empate na mesma posição, em ordem alfabética do nome do estado.
+    Entram todos os estados com posição até o limite (um empate na última posição traz mais de cinco linhas)."""
+    ordem = sorted(contagem.items(), key=lambda x: (-x[1], c.NOME_UF.get(x[0], x[0])))
+    saida, pos = [], 0
+    for i, (uf, n) in enumerate(ordem):
+        if i == 0 or n != ordem[i - 1][1]:
+            pos = i + 1
+        if pos > limite:
+            break
+        saida.append((pos, uf, n))
+    return saida
+
+
+def bloco_ranking(titulo, linhas, legenda):
+    maxb = max((n for _, _, n in linhas), default=1) or 1
+    barras = "".join(
+        f'<div class="bar-row"><span><span class="pos">{p}º</span>{e(c.NOME_UF.get(u, u))}</span><span class="bar" aria-hidden="true"><i style="width:{round(n / maxb * 100)}%"></i></span><b>{n}</b></div>'
+        for p, u, n in linhas)
+    return f'<div class="ranking"><h3>{e(titulo)}</h3>{barras}<p class="caption">{e(legenda)}</p></div>'
+
+
+def linha_loja(base, r):
+    """Linha de loja da homepage, sem iniciais (revisão da 4.2)."""
+    onde = r.get("Endereço") or ""
+    return (f'<a class="row" href="{base}{r["_url"]}"><span class="main"><span class="name">{e(r.get("Nome", ""))}</span>'
+            f'<span class="meta"><span class="mono">{e(r.get("Cidade", ""))}, {e(r.get("Estado", ""))}</span>{" · " + e(onde) if onde else ""}</span></span>'
+            f'<span class="go" aria-hidden="true">→</span></a>')
+
+
 def sec_head(idx, nome, desc="", link=None):
     l = f'<a class="linkbtn" href="{link[1]}">{e(link[0])} →</a>' if link else ""
     d = f'<p class="desc">{desc}</p>' if desc else ""
@@ -56,31 +89,24 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
     municipios = {r.get("_ibge") for a in abas for r in registros.get(a, []) if r.get("_ibge")}
     placar = [(len(registros.get(a, [])), r) for a, r in zip(abas, rot)] + [(len(municipios), "Municípios")]
 
-    # Lojas em destaque: mesmo rodízio da capa do Conheça
-    trios = k.ciclo_destaques(registros.get("Lojas", []))
+    # Lojas em destaque: mesmo rodízio da capa do Conheça, com quatro lojas de estados diferentes por dia
+    grupos = k.ciclo_destaques(registros.get("Lojas", []), n=4)
     dia = (hoje - datetime.date(2026, 1, 1)).days
-    trio = trios[dia % len(trios)] if trios else []
+    trio = grupos[dia % len(grupos)] if grupos else []
 
-    # Monitor: leitura da agenda, próximos 30 dias
-    fim30 = hoje + datetime.timedelta(days=29)
-    em30 = [f for f in proximas if hoje.isoformat() <= f.get("Data", "")[:10] <= fim30.isoformat()]
-    por_uf = {}
-    for f in em30:
-        por_uf[f.get("Estado")] = por_uf.get(f.get("Estado"), 0) + 1
-    ordem = sorted(por_uf.items(), key=lambda x: (-x[1], x[0]))
-    if len(ordem) > 3:
-        barras = [(c.NOME_UF.get(u, u), n, False) for u, n in ordem[:2]]
-        resto = ordem[2:]
-        barras.append((f"Outros {len(resto)} estados", sum(n for _, n in resto), True))
-        nota_resto = f" Os outros {len(resto)} estados: {', '.join(sorted(u for u, _ in resto))}."
-    else:
-        barras = [(c.NOME_UF.get(u, u), n, False) for u, n in ordem]
-        nota_resto = ""
-    maxb = max((n for _, n, _ in barras), default=1)
-    linhas_barra = "".join(
-        f'<div class="bar-row{" hot" if quente else ""}"><span>{e(nome)}</span><span class="bar" aria-hidden="true"><i style="width:{round(n / maxb * 100)}%"></i></span><b>{n}</b></div>'
-        for nome, n, quente in barras)
-    periodo30 = ex.texto_periodo([hoje, fim30])
+    # Monitor: dois rankings estaduais, calculados a cada geração
+    lojas_uf = {}
+    for r in registros.get("Lojas", []):
+        if r.get("Estado"):
+            lojas_uf[r["Estado"]] = lojas_uf.get(r["Estado"], 0) + 1
+    real_uf = {}
+    for f in feiras:
+        if sit[id(f)] == "realizada" and str(f.get("Data", ""))[:4] == str(ANO_RANKING_FEIRAS) and f.get("Estado"):
+            real_uf[f["Estado"]] = real_uf.get(f["Estado"], 0) + 1
+    rk_lojas, rk_feiras = ranking_uf(lojas_uf), ranking_uf(real_uf)
+    data_ger = f"{hoje.day}/{hoje.month}/{hoje.year}"
+    ate = min(hoje - datetime.timedelta(days=1), datetime.date(ANO_RANKING_FEIRAS, 12, 31))
+    periodo_feiras = f"1º/1 a {ate.day}/{ate.month}/{ate.year}" if ate.year == ANO_RANKING_FEIRAS else f"ano de {ANO_RANKING_FEIRAS}"
 
     # Leia: publicação mais recente das três seções (mês mais recente; empate, a última linha da aba)
     leia = []
@@ -96,7 +122,7 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
     n_fds = len(no_fds)
     link_fds = f"{base}feiras/?aba=proximas&amp;periodo=fds#acervo"
     destaques_html = "".join(c.linha_feira(base, f, situacao="proxima", destaque=editorial) for f in destaques)
-    lojas_html = "".join(c.linha_loja_iniciais(base, r) for r in trio)
+    lojas_html = "".join(linha_loja(base, r) for r in trio)
     cats = "".join(f'<a href="{base}{c.ROTA_CATEGORIA[a]}/"><b>{e(r)}</b><span class="cd">{e(d)}</span><span class="go" aria-hidden="true">→</span></a>'
                    for a, _, r, _, _, _, d, _ in k.CATS[1:])
     leia_html = ""
@@ -131,18 +157,17 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
 <div class="conheca-grid"><div data-home-lojas><div class="subhead"><h3 data-titulo>Lojas em destaque</h3><span class="scope" data-escopo>no Brasil todo</span><a class="linkbtn" href="{base}lojas/">VER TODAS →</a></div>
 <div class="rows" data-linhas>{lojas_html}</div><p class="perto-fora" data-aviso hidden></p></div>
 <div><div class="subhead"><h3>Também no mapeamento</h3></div><div class="catlist">{cats}</div></div></div></div></section>
-<section class="block limite" id="mapa"><div class="sec-head head-side"><h2>Mapa completo</h2>
+<section class="block limite" id="mapa"><div class="sec-head head-side"><h2>Mapa do Circuito</h2>
 <p class="desc">Feiras, lojas físicas e online, bares de escuta, organizadores, leilões e fabricantes, por município, em uma única visualização do mapeamento.</p>
-<a class="linkbtn" href="{base}mapa/">Abrir o mapa completo →</a></div>
-{c.bloco_mapa("homepage", ["feiras", "lojas", "online", "bares", "organizadores", "leiloes", "fabricantes"], titulo="Mapa do mapeamento")}
-<div class="map-cta"><p>Todo o mapeamento em um só mapa <span class="mono">· por município, com filtros por categoria</span></p><a class="btn red" href="{base}mapa/">Abrir o mapa completo →</a></div></section>
+<a class="linkbtn" href="{base}mapa/">Abrir o Mapa do Circuito →</a></div>
+{c.bloco_mapa("homepage", ["feiras", "lojas", "online", "bares", "organizadores", "leiloes", "fabricantes"], titulo="Mapa do Circuito")}
+<div class="map-cta"><p>Todo o mapeamento em um só mapa <span class="mono">· por município, com filtros por categoria</span></p><a class="btn red" href="{base}mapa/">Abrir o Mapa do Circuito →</a></div></section>
 <section class="block limite" id="leia">{sec_head("03", "Leia", "Reportagens, crônicas e guias publicados integralmente no Circuito, ligados às feiras, às lojas e ao mapa.", ("Arquivo de Leia", f"{base}leia/"))}
 <div class="leia-grid">{leia_html}<div class="leia-list">{leia_lista}</div></div></section>
 <section class="block tint" id="monitor"><div class="limite">{sec_head("04", "Monitor", "Análises e visualizações sobre a cultura do vinil no Brasil, com fonte, método e data de atualização em cada indicador.")}
-<div class="monitor-grid"><div class="chart-card"><span class="tag soft">Leitura da agenda</span>
-<h3>{len(em30)} {"feira próxima" if len(em30) == 1 else "feiras próximas"} em {len(por_uf)} {"unidade" if len(por_uf) == 1 else "unidades"} da Federação</h3>
-{linhas_barra}
-<p class="caption">Feiras próximas de {e(periodo30)}.{e(nota_resto)} Fonte: agenda do Circuito.</p></div>
+<div class="monitor-grid"><div class="chart-card"><span class="tag soft">Rankings estaduais</span>
+{bloco_ranking("Top 5 · lojas físicas mapeadas", rk_lojas, f"Lojas físicas por unidade da Federação, em número absoluto de registros. Situação em {data_ger}. Fonte: mapeamento do Circuito do Vinil BR.")}
+{bloco_ranking(f"Top 5 · feiras realizadas em {ANO_RANKING_FEIRAS}", rk_feiras, f"Feiras realizadas por unidade da Federação, em número absoluto de edições. Período: {periodo_feiras}. Fonte: agenda do Circuito do Vinil BR.")}</div>
 <div class="monitor-side"><span class="tag">Monitor completo</span><h3>Indicadores, séries históricas e rankings</h3>
 <p>O retrato do mapeamento ao longo do tempo, com distribuição geográfica e rankings estaduais e municipais.</p>
 <ul><li>Feiras de discos <span aria-hidden="true">→</span></li><li>Lojas físicas e online <span aria-hidden="true">→</span></li><li>Bares de escuta <span aria-hidden="true">→</span></li><li>Geografia e evolução <span aria-hidden="true">→</span></li></ul>
@@ -159,5 +184,5 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
            descricao="Feiras de discos, lojas, bares de escuta e outros protagonistas da cultura do vinil no Brasil, com agenda, mapa, reportagens e dados.",
            ativo="", js_extra=["home.js"])
     return {"placar": placar, "fds": ex.texto_periodo(fds), "no_fds": n_fds, "destaques": len(destaques), "editorial": editorial,
-            "lojas": [(r.get("Nome"), r.get("Estado")) for r in trio], "agenda30": len(em30),
+            "lojas": [(r.get("Nome"), r.get("Estado")) for r in trio], "rk_lojas": rk_lojas, "rk_feiras": rk_feiras,
             "leia": (recente[0], recente[1].get("Título")) if recente else None}

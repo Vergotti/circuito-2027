@@ -183,8 +183,8 @@ def conteudo_mapa():
     import componentes as c
     return f"""<section class="block limite" aria-labelledby="titulo-mapa">
 <div class="sec-head"><h2 id="titulo-mapa"><span class="idx" aria-hidden="true">2.4</span>Mapa · referência: Explore e homepage</h2>
-<p class="desc">Módulo cartográfico único, com dados reais. Primeiro, o Mapa completo: filtros por categoria, lista lateral e Perto de mim. Depois, o bloco da homepage: zoom pela roda do mouse só após um clique; no celular, dois dedos.</p></div>
-{c.bloco_mapa("completo", titulo="Mapa completo do Circuito")}
+<p class="desc">Módulo cartográfico único, com dados reais. Primeiro, o Mapa do Circuito: filtros por categoria, lista lateral e Perto de mim. Depois, o bloco da homepage: zoom pela roda do mouse só após um clique; no celular, dois dedos.</p></div>
+{c.bloco_mapa("completo", titulo="Mapa do Circuito")}
 <h3 class="t-titulo" style="font-size:25px;margin:34px 0 14px">Bloco da homepage</h3>
 {c.bloco_mapa("homepage", ["lojas", "bares", "online"], titulo="Mapa da homepage")}
 </section>"""
@@ -456,12 +456,15 @@ def main():
     paginas += 1
     placar_txt = " · ".join(f"{r} {n}" for n, r in cont_h["placar"])
     log(f"   Homepage: placar {placar_txt}")
-    log(f"   Homepage: fim de semana {cont_h['fds']} ({cont_h['no_fds']} feiras) · destaques {cont_h['destaques']} ({'seleção editorial' if cont_h['editorial'] else 'próximas feiras'}) · lojas {', '.join(n + ' (' + u + ')' for n, u in cont_h['lojas'])} · agenda de 30 dias {cont_h['agenda30']} · Leia em destaque: {cont_h['leia'][0] + ', ' + cont_h['leia'][1] if cont_h['leia'] else 'nenhum'}")
+    rk = lambda l: ", ".join(f"{p}º {u} {n}" for p, u, n in l)
+    log(f"   Homepage: ranking de lojas físicas {rk(cont_h['rk_lojas'])} · ranking de feiras realizadas {rk(cont_h['rk_feiras'])}")
+    log(f"   Homepage: fim de semana {cont_h['fds']} ({cont_h['no_fds']} feiras) · destaques {cont_h['destaques']} ({'seleção editorial' if cont_h['editorial'] else 'próximas feiras'}) · lojas {', '.join(n + ' (' + u + ')' for n, u in cont_h['lojas'])} · Leia em destaque: {cont_h['leia'][0] + ', ' + cont_h['leia'][1] if cont_h['leia'] else 'nenhum'}")
     if resumo_md_f:
         with open(resumo_md_f, "a", encoding="utf-8") as f:
             f.write("## Homepage\n\n| Placar | Total |\n| --- | ---: |\n" + "".join(f"| {r} | {n} |\n" for n, r in cont_h["placar"])
                     + f"\nFim de semana: {cont_h['fds']}, {cont_h['no_fds']} feiras. Feiras na home: {cont_h['destaques']} ({'seleção editorial' if cont_h['editorial'] else 'próximas feiras'}). "
-                    f"Lojas em destaque: {', '.join(n + ' (' + u + ')' for n, u in cont_h['lojas'])}. Agenda de 30 dias: {cont_h['agenda30']} feiras.\n\n")
+                    f"Lojas em destaque: {', '.join(n + ' (' + u + ')' for n, u in cont_h['lojas'])}.\n\n"
+                    f"Ranking de lojas físicas: {rk(cont_h['rk_lojas'])}. Ranking de feiras realizadas: {rk(cont_h['rk_feiras'])}.\n\n")
     with open(os.path.join(saida, "dados", "resumo.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in resumo.items() if k != "gerado_em_texto"}, f, ensure_ascii=False, indent=1)
     if not teste:

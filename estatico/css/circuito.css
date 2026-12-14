@@ -497,6 +497,18 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .filters-grid.has-extra{grid-template-columns:1fr 1fr}
 }
 /* Homepage · Estudo B v2.1 (operação 4.2) */
+.sec-head.head-side{align-items:flex-end;flex-wrap:nowrap;gap:40px}
+.sec-head.head-side .desc{flex:0 1 56ch;margin:0;padding-bottom:2px}
+.sec-head.head-side .linkbtn{display:inline-flex;align-items:flex-end;padding:6px 2px 4px;margin-left:auto;white-space:nowrap}
+.ranking+.ranking{margin-top:26px}
+.ranking h3{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:23px;margin:10px 0 10px;line-height:1.12}
+.bar-row .pos{font-family:var(--dados);font-size:12px;color:var(--escuro);display:inline-block;min-width:30px}
+@media (min-width:1081px){
+  .conheca-grid:has([data-home-lojas]){align-items:stretch}
+  [data-home-lojas]{display:flex;flex-direction:column}
+  [data-home-lojas] .rows{flex:1;display:flex;flex-direction:column}
+  [data-home-lojas] .rows .row{flex:1;align-items:center}
+}
 .institutional{background:var(--azul);border-bottom:1px solid var(--linha-forte)}
 .inst-grid{padding:38px var(--margem) 34px;display:grid;grid-template-columns:1.08fr .92fr;gap:44px;align-items:center}
 .institutional h1{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:clamp(34px,3.9vw,56px);line-height:1.02;margin:0}
@@ -587,13 +599,17 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .part-grid a:nth-child(3),.part-grid a:nth-child(4){border-bottom:0}
 }
 @media (max-width:680px){
+  .sec-head.head-side{flex-wrap:wrap;gap:10px 16px}
+  .sec-head.head-side .desc{flex:1 0 100%;order:3;padding-bottom:0}
+  .sec-head.head-side .linkbtn{order:2;margin-left:0}
   .inst-grid{grid-template-columns:1fr;gap:18px;padding:28px 18px 26px}
   .institutional h1{font-size:clamp(27px,9.2vw,36px)}
   .institutional p{font-size:16.5px;padding-left:16px}
   .scoreboard>.limite{padding:18px}
   .score{padding:12px 4px 13px 7px}
+  .score:nth-child(4n+1){padding-left:8px}
   .score b{font-size:20px}
-  .score span{font-size:9px;letter-spacing:0;overflow-wrap:normal;word-break:keep-all}
+  .score span{font-size:8.6px;letter-spacing:0;overflow-wrap:normal;word-break:keep-all}
   .scores{grid-template-columns:repeat(4,auto)}
   .conheca-grid,.leia-grid,.monitor-grid{grid-template-columns:1fr}
   .conheca-intro h3{font-size:31px}
@@ -604,6 +620,9 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .disc::after{inset:27px}
   .leia-list a{border-left:0}
   .bar-row{grid-template-columns:128px 1fr 30px;font-size:13.5px}
+  .ranking .bar-row{grid-template-columns:156px 1fr 32px;gap:10px}
+  .ranking .bar-row>span:first-child{white-space:nowrap}
+  .bar-row .pos{min-width:24px}
   .chart-card,.monitor-side{padding:20px}
   .part-grid a{min-height:112px;padding:18px 16px}
   .newsletter{padding:18px}

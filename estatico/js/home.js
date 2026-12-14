@@ -1,6 +1,6 @@
 /* Circuito do Vinil BR 2027 · Homepage (operação 4.2)
    Com uma cidade escolhida no cabeçalho: destaques de feiras e lojas em destaque dentro da cidade.
-   Perto de mim: as três lojas físicas com localização exata mais próximas, com a distância. A localização
+   Perto de mim: as quatro lojas físicas com localização exata mais próximas, com a distância. A localização
    fica só na memória da página. */
 (function () {
   "use strict";
@@ -25,8 +25,7 @@
       (f.l ? "<br>" + esc(f.l) : "") + (f.o ? "<br>Organização: " + esc(f.o) : "") + '</span></span><span class="go" aria-hidden="true">→</span></a>';
   }
   function linhaLoja(r, dist) {
-    var ini = r.n.split(/\s+/).filter(function (p) { return /^[\wÀ-ÿ]/.test(p); }).slice(0, 2).map(function (p) { return p[0]; }).join("").toUpperCase() || "?";
-    return '<a class="row" href="' + RAIZ + r.u + '"><span class="store-ini" aria-hidden="true">' + esc(ini) + '</span><span class="main"><span class="name">' + esc(r.n) +
+    return '<a class="row" href="' + RAIZ + r.u + '"><span class="main"><span class="name">' + esc(r.n) +
       '</span><span class="meta"><span class="mono">' + esc(r.c) + ", " + esc(r.uf) + "</span>" + (r.e ? " · " + esc(r.e) : "") + (dist != null ? ' · <span class="mono">' + km(dist) + "</span>" : "") +
       '</span></span><span class="go" aria-hidden="true">→</span></a>';
   }
@@ -56,8 +55,8 @@
         blocoL.querySelector("[data-linhas]").innerHTML = '<p class="empty">Nenhuma loja ' + esc(escopo) + ' neste recorte. Conhece uma loja aí? <a class="linkbtn" href="' + RAIZ + 'participe/">Indicar um lugar →</a></p>';
         return;
       }
-      var dia = Math.round((new Date(j.meta.hoje + "T12:00:00") - new Date("2026-01-01T12:00:00")) / 864e5), ini = (dia * 3) % l.length, sel = [];
-      for (var i = 0; i < Math.min(3, l.length); i++) sel.push(l[(ini + i) % l.length]);
+      var dia = Math.round((new Date(j.meta.hoje + "T12:00:00") - new Date("2026-01-01T12:00:00")) / 864e5), ini = (dia * 4) % l.length, sel = [];
+      for (var i = 0; i < Math.min(4, l.length); i++) sel.push(l[(ini + i) % l.length]);
       blocoL.querySelector("[data-linhas]").innerHTML = sel.map(function (r) { return linhaLoja(r); }).join("");
     }).catch(function () {});
   }
@@ -79,7 +78,7 @@
       carregarLojas().then(function (j) {
         var la = pos.coords.latitude, lo = pos.coords.longitude;
         var l = j.registros.filter(function (r) { return r.la != null; }).map(function (r) { return { r: r, d: distKm(la, lo, r.la, r.lo) }; })
-          .sort(function (a, b) { return a.d - b.d; }).slice(0, 3);
+          .sort(function (a, b) { return a.d - b.d; }).slice(0, 4);
         original = linhas.innerHTML;
         linhas.innerHTML = l.map(function (x) { return linhaLoja(x.r, x.d); }).join("");
         blocoL.querySelector("[data-titulo]").textContent = "Lojas perto de você";

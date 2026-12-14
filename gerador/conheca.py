@@ -92,7 +92,7 @@ def lista_agrupada(base, aba, regs, contagem_mun):
     return "".join(partes)
 
 
-def ciclo_destaques(lojas):
+def ciclo_destaques(lojas, n=3):
     """Rodízio das lojas em destaque: a cada dia, três lojas de estados diferentes.
     O estado com mais lojas (hoje SP, 259 de 562) não cabe num ciclo sem repetição em que todo dia tenha três estados:
     cada loja dele aparece uma vez por ciclo, e as lojas dos demais estados completam os trios, repetindo-se quando
@@ -100,28 +100,31 @@ def ciclo_destaques(lojas):
     por_uf = {}
     for r in sorted(lojas, key=lambda r: (uf_de(r), c.slug(r.get("Nome")))):
         por_uf.setdefault(uf_de(r), []).append(r)
-    if len(por_uf) < 3:
+    if len(por_uf) < n:
         fila = [r for u in sorted(por_uf) for r in por_uf[u]]
-        return [fila[i:i + 3] for i in range(0, len(fila), 3)]
+        return [fila[i:i + n] for i in range(0, len(fila), n)]
     maior = max(por_uf, key=lambda u: (len(por_uf[u]), u))
     S = por_uf[maior]
     # Demais estados espalhados de modo uniforme ao longo da fila, para lojas vizinhas serem de estados diferentes
     O = sorted((r for u in por_uf if u != maior for r in por_uf[u]),
                key=lambda r: ((por_uf[uf_de(r)].index(r) + 0.5) / len(por_uf[uf_de(r)]), uf_de(r)))
-    T = max(len(S), -(-len(O) // 2))
-    trios = []
+    T = max(len(S), -(-len(O) // (n - 1)))
+    grupos = []
     j = 0
     for i in range(T):
-        a = O[j % len(O)]
-        k = j + 1
-        while uf_de(O[k % len(O)]) == uf_de(a) and k - j < len(O):
-            k += 1
-        b = O[k % len(O)]
-        if k != j + 1:  # troca de lugar para não perder a loja pulada
-            O[(j + 1) % len(O)], O[k % len(O)] = O[k % len(O)], O[(j + 1) % len(O)]
-        trios.append([S[i % len(S)], a, b])
-        j += 2
-    return trios
+        grupo, usados = [S[i % len(S)]], {maior}
+        for t in range(n - 1):
+            p = j + t
+            k = p
+            while uf_de(O[k % len(O)]) in usados and k - p < len(O):
+                k += 1
+            if k != p:  # troca de lugar para não perder a loja pulada
+                O[p % len(O)], O[k % len(O)] = O[k % len(O)], O[p % len(O)]
+            grupo.append(O[p % len(O)])
+            usados.add(uf_de(O[p % len(O)]))
+        grupos.append(grupo)
+        j += n - 1
+    return grupos
 
 
 def gerar(registros, tabela_ibge, hoje, base, saida, gravar):

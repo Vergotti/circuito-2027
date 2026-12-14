@@ -10,7 +10,7 @@ PILARES = [("explore", "Explore", "feiras/"), ("conheca", "Conheça", "conheca/"
 
 RODAPE = [
     ("Seções", [(nome, url) for _, nome, url in PILARES]),
-    ("Mapeamento", [("Lojas físicas", "lojas/"), ("Lojas online", "lojas-online/"), ("Bares de escuta", "bares-de-escuta/"), ("Mapa completo", "mapa/")]),
+    ("Mapeamento", [("Lojas físicas", "lojas/"), ("Lojas online", "lojas-online/"), ("Bares de escuta", "bares-de-escuta/"), ("Mapa do Circuito", "mapa/")]),
     ("O Circuito", [("Sobre o Circuito", "sobre/"), ("Critérios de curadoria", "criterios-de-curadoria/"),
                     ("Política de uso da base", "politica-de-uso-da-base/"), ("Política de privacidade", "privacidade/")]),
 ]
