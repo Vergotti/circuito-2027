@@ -181,7 +181,7 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, saida, gravar):
 <div class="field search-field"><label for="fq">Buscar pelo nome da feira</label><input id="fq" name="q" type="search" placeholder="Nome, cidade ou organizador" autocomplete="off"></div>
 <div class="field"><label for="fuf">Unidade da Federação</label><select id="fuf" name="uf"><option value="">Todas</option>{"".join(f'<option value="{u}">{u}</option>' for u in ufs)}</select></div>
 <div class="field"><label for="fcidade">Município</label><select id="fcidade" name="cidade"><option value="">Todos</option></select></div>
-<div class="field"><label for="fperiodo">Período</label><select id="fperiodo" name="periodo"><option value="">Todos os períodos</option></select></div>
+<div class="field periodo-field"><label for="fperiodo">Período</label><select id="fperiodo" name="periodo"><option value="">Todos os períodos</option></select></div>
 <div class="mode-toggle" role="group" aria-label="Alternar visualização"><button type="button" data-modo="lista" aria-pressed="true">Lista</button><button type="button" data-modo="mapa" aria-pressed="false">Mapa</button></div>
 </form>
 <div class="results-bar"><span class="results-count" aria-live="polite" data-contagem><b>{len(prox)}</b> {"feira" if len(prox) == 1 else "feiras"} · próximas</span><span class="chips" data-chips></span><button class="btn red near-btn" type="button" data-perto-feiras hidden>◎ Perto de mim</button></div>

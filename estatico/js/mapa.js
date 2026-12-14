@@ -139,7 +139,10 @@
           var n = porMun[cod].length, d = diametro(n), alvo = Math.max(d, 36), m = MUN[cod];
           var icone = L.divIcon({ className: "bolha-wrap", iconSize: [alvo, alvo], iconAnchor: [alvo / 2, alvo / 2], popupAnchor: [0, -d / 2 - 2],
             html: '<div class="bolha-alvo"><div class="bolha" style="width:' + d + "px;height:" + d + "px;font-size:" + (d < 24 ? 11 : d < 40 ? 12 : 13) + 'px">' + n + "</div></div>" });
-          var mk = L.marker([m[2], m[3]], { icon: icone, keyboard: true, title: m[0] + " · " + m[1] + ": " + n, alt: m[0] + " · " + m[1], zIndexOffset: -n });
+          /* Sem o atributo title: o balão nativo do navegador não respeita os limites do mapa (no celular aparecia
+             sobre a lista de municípios). A identificação vai para o rótulo acessível do próprio círculo. */
+          var mk = L.marker([m[2], m[3]], { icon: icone, keyboard: true, zIndexOffset: -n });
+          mk.on("add", function () { var ic = mk.getElement(); if (ic) { ic.setAttribute("aria-label", m[0] + " · " + m[1] + ": " + n); ic.setAttribute("role", "button"); } });
           mk._cod = cod; mk._raio = d / 2;
           mk.on("click", function (ev) { abrirCirculo(mk, ev); });
           camadaCirculos.addLayer(mk); estado.circulos.push(mk);
