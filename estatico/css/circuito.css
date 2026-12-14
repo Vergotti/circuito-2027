@@ -412,8 +412,8 @@ div.row .meta{line-height:1.45;margin-top:2px}
 .field label{display:block;font-family:var(--dados);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--escuro);margin-bottom:6px}
 .field input,.field select{width:100%;min-height:48px;border:1px solid var(--linha-forte);background:var(--branco);padding:10px 12px;font:inherit;font-size:15px;color:var(--preto);border-radius:0}
 .field select:disabled{background:var(--azul);color:var(--cinza-texto)}
-.mode-toggle{display:flex;border:1px solid var(--preto);background:var(--branco)}
-.mode-toggle button{border:0;background:var(--branco);min-height:48px;padding:10px 20px;font-weight:900;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+.mode-toggle{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--preto);background:var(--branco)}
+.mode-toggle button{width:100%;min-width:0;border:0;background:var(--branco);min-height:48px;padding:10px 20px;font-weight:900;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
 .mode-toggle button[aria-pressed="true"]{background:var(--preto);color:var(--branco)}
 .results-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .results-count{font-family:var(--dados);font-size:13px;font-weight:700}
@@ -439,7 +439,6 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .field.search-field{grid-column:1/-1}
   .field.periodo-field{grid-column:1/-1}
   .mode-toggle{grid-column:1/-1}
-  .mode-toggle button{flex:1}
   .near-btn{margin-left:0}
 }
 /* Conheça v1.6 · capa e listagens (operação 3.4) */

@@ -20,7 +20,7 @@
     var tag = r.k === "bares" && TAG_BAR[r.t] ? '<span class="bar-tag">' + TAG_BAR[r.t] + "</span>" : "";
     var seg = (r.k === "lojas" || r.k === "bares") && r.e ? '<span class="meta">' + esc(r.e) + "</span>" : '<span class="meta"><span class="mono">' + esc(r.c) + " · " + esc(r.uf) + "</span></span>";
     var lk = (r.i ? '<a class="row-link" href="' + esc(r.i) + '" target="_blank" rel="noopener noreferrer" aria-label="Instagram de ' + esc(r.n) + ' (abre em nova aba)">INSTAGRAM</a>' : "") +
-      (r.s ? '<a class="row-link" href="' + esc(r.s) + '" target="_blank" rel="noopener noreferrer" aria-label="Site de ' + esc(r.n) + ' (abre em nova aba)">Site</a>' : "");
+      (r.s ? '<a class="row-link" href="' + esc(r.s) + '" target="_blank" rel="noopener noreferrer" aria-label="Site de ' + esc(r.n) + ' (abre em nova aba)">SITE</a>' : "");
     var links = lk ? '<span class="row-links">' + lk + "</span>" : "";
     var lado = r._d != null ? '<span class="row-side"><span class="dist">' + (r._d < 10 ? r._d.toFixed(1).replace(".", ",") : Math.round(r._d)) + " km</span></span>" : "";
     return '<div class="row"><div class="row-body' + (links ? " has-links" : "") + '"><a class="row-main" href="' + RAIZ + r.u + '">' + tag +
@@ -137,7 +137,7 @@
 
   function render(focoNovo) {
     var lista = filtrados(), m = dados.meta;
-    el.contagem.innerHTML = "<b>" + lista.length + "</b> " + esc(lista.length === 1 ? m.singular : m.plural) + (perto ? " perto de você" : "");
+    el.contagem.innerHTML = "<b>" + lista.length + "</b> " + esc(lista.length === 1 ? m.singular : m.plural) + (perto ? " · " + (lista.length === 1 ? m.ordenado : m.ordenados) + " por distância" : "");
     etiquetas();
     el.cartoes.forEach(function (b) {
       var ativo = b.getAttribute("data-classe") === estado.classe;

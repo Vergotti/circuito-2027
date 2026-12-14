@@ -22,33 +22,30 @@ LOTE = 20
 CATS = [  # aba, chave do mapa, rótulo, singular, plural, verbo, descrição, nota
     ("Lojas", "lojas", "Lojas físicas", "loja física", "lojas físicas", "mapeadas",
      "Lojas de discos cidade a cidade, com endereço quando conferido e página própria para cada estabelecimento.",
-     "A categoria de maior peso do mapeamento. Busque pelo nome, filtre por unidade da Federação e município, ou encontre lojas perto de você. No mapa, pontos de localização exata e círculos por município aparecem juntos. A listagem é informativa, sem fotografias nem logotipos."),
+     "A categoria de maior peso do mapeamento. Busque pelo nome, filtre por unidade da Federação e município, ou encontre lojas perto de você. No mapa, pontos de localização exata e círculos por município aparecem juntos."),
     ("Lojas Online", "online", "Lojas online", "loja online", "lojas online", "mapeadas",
      "Lojas sem endereço de visita, preservadas no mapa pelo município de origem.",
-     "Representação geográfica por município de origem. Loja online não é estabelecimento físico aberto à visitação e não entra no Perto de mim."),
+     "Lojas que vendem pela internet, sem endereço aberto à visitação. Na lista e no mapa, cada uma aparece pelo município de origem."),
     ("Bares de Escuta", "bares", "Bares de escuta", "bar de escuta", "bares de escuta", "mapeados",
      "Onde ouvir discos com calma, com a classificação editorial de cada casa na listagem e na ficha.",
      "Três classificações editoriais: Listening Bars, Hi-Fi Bars/Cafés e Vinyl Spots. Filtre pela classificação, pela unidade da Federação e pelo município. No mapa, pontos de localização exata e círculos por município aparecem juntos."),
     ("Organizadores", "organizadores", "Organizadores", "organizador", "organizadores", "mapeados",
      "Quem realiza as feiras de discos, com as edições relacionadas quando cadastradas.",
-     "Diretório de organizadores de feiras. Cada ficha relaciona as feiras do cadastro ligadas ao organizador, quando possível."),
+     "Quem faz as feiras de discos acontecerem. A ficha de cada organizador mostra as feiras ligadas a ele, com caminho para a agenda do Explore."),
     ("Leiloes", "leiloes", "Leilões", "plataforma de leilões", "plataformas de leilões", "mapeadas",
      "Diretório de plataformas e sites responsáveis pela realização de leilões de discos.",
-     "É um diretório de responsáveis, não uma agenda de edições individuais. Catálogos, datas e lances ficam no site de cada plataforma."),
+     "Plataformas que realizam leilões de discos, cada uma com sua ficha e acesso ao site oficial."),
     ("Fabricantes", "fabricantes", "Fabricantes", "fabricante", "fabricantes", "mapeados",
      "Prensagem e fabricação de discos de vinil no Brasil, por município.",
-     "Fabricantes cadastrados e suas informações disponíveis no mapeamento, representados pelo município."),
+     "Fábricas e prensas de discos de vinil no Brasil, com o tipo de fabricação na ficha de cada uma. No mapa, cada fabricante aparece pelo município."),
 ]
 CLASSES_BAR = [  # valor na planilha, título do cartão, descrição
     ("Listening Bar", "Listening Bars", "Música como protagonista, com curadoria e ambiente dedicado à escuta."),
     ("Hi-Fi Bar/Café", "Hi-Fi Bars/Cafés", "Sistema de alta fidelidade como parte essencial da experiência."),
     ("Vinyl Spot", "Vinyl Spots", "Vinil presente regularmente na programação ou na identidade musical da casa."),
 ]
-NOTAS = {
-    "Lojas Online": "<b>Sem endereço de visita.</b> As lojas online aparecem pelo município de origem, no mapa e na lista, sem serem apresentadas como destinos físicos próximos.",
-    "Leiloes": "<b>Diretório, não agenda.</b> Aqui ficam os responsáveis pela realização de leilões de discos. Edições, catálogos e lances são consultados no site de cada plataforma.",
-    "Organizadores": "<b>Quem faz a feira acontecer.</b> A ficha de cada organizador relaciona as feiras do cadastro ligadas a ele, quando possível, com caminho para a agenda do Explore.",
-    "Fabricantes": "<b>Quem prensa o disco.</b> Fabricantes cadastrados com as informações disponíveis no mapeamento, representados pelo município.",
+NOTAS = {  # caixa explicativa só onde acrescenta informação ao texto da categoria
+    "Leiloes": "<b>Catálogos e lances.</b> Consulte as datas, os catálogos e as condições de participação diretamente no site de cada plataforma.",
 }
 COM_PONTO = {"Lojas", "Bares de Escuta"}
 
@@ -143,7 +140,7 @@ def gerar(registros, tabela_ibge, hoje, base, saida, gravar):
             if not fc.coordenadas(aba, r):
                 sem_ponto[r.get("_ibge")] = sem_ponto.get(r.get("_ibge"), 0) + 1
         municipios = {str(k): [tabela_ibge[k]["municipio"], tabela_ibge[k]["uf"], tabela_ibge[k]["lat"], tabela_ibge[k]["lng"]] for k in mun if k in tabela_ibge}
-        dados = {"meta": {"aba": aba, "chave": chave, "singular": sing, "plural": plur, "rotulo": rot, "perto": aba in COM_PONTO,
+        dados = {"meta": {"aba": aba, "chave": chave, "singular": sing, "plural": plur, "rotulo": rot, "perto": aba in COM_PONTO, "ordenado": "ordenada" if verbo == "mapeadas" else "ordenado", "ordenados": "ordenadas" if verbo == "mapeadas" else "ordenados",
                           "escala": max((v for k, v in sem_ponto.items()), default=1), "hoje": hoje.isoformat()},
                  "municipios": municipios, "registros": [registro_json(aba, chave, r) for r in regs]}
         rota = c.ROTA_CATEGORIA[aba]
@@ -190,7 +187,7 @@ def gerar(registros, tabela_ibge, hoje, base, saida, gravar):
 <p class="cat-note">{e(nota)}</p>
 {extras}
 <div class="filters"><form class="filters-grid{" has-extra" if campo_classe else ""}" role="search" onsubmit="return false">
-<div class="field search-field"><label for="fq">Buscar pelo nome</label><input id="fq" name="q" type="search" placeholder="Nome, cidade ou classificação" autocomplete="off"></div>
+<div class="field search-field"><label for="fq">Buscar pelo nome</label><input id="fq" name="q" type="search" placeholder="{"Nome, cidade ou classificação" if aba == "Bares de Escuta" else "Nome ou cidade"}" autocomplete="off"></div>
 <div class="field"><label for="fuf">Unidade da Federação</label><select id="fuf" name="uf"><option value="">Todas</option>{"".join(f'<option value="{u}">{u}</option>' for u in ufs)}</select></div>
 <div class="field"><label for="fcidade">Município</label><select id="fcidade" name="cidade"><option value="">Todos</option></select></div>
 {campo_classe}

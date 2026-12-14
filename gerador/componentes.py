@@ -137,7 +137,7 @@ def linha_registro(base, aba, r):
         itens.append(f'<a class="row-link" href="{ig}" target="_blank" rel="noopener noreferrer" aria-label="Instagram de {e(r.get("Nome", ""))} (abre em nova aba)">INSTAGRAM</a>')
     site = site_url(r.get("Site")) if aba == "Lojas Online" else ""
     if site:  # lojas online: Site como acesso separado, abaixo do município, como o INSTAGRAM
-        itens.append(f'<a class="row-link" href="{e(site)}" target="_blank" rel="noopener noreferrer" aria-label="Site de {e(r.get("Nome", ""))} (abre em nova aba)">Site</a>')
+        itens.append(f'<a class="row-link" href="{e(site)}" target="_blank" rel="noopener noreferrer" aria-label="Site de {e(r.get("Nome", ""))} (abre em nova aba)">SITE</a>')
     links = f'<span class="row-links">{"".join(itens)}</span>' if itens else ""
     return (f'<div class="row"><div class="row-body{" has-links" if links else ""}">'
             f'<a class="row-main" href="{base}{r["_url"]}">{tag}<span class="name">{e(r.get("Nome", ""))}</span>{segunda}</a>'

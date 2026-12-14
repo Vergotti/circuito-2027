@@ -95,7 +95,7 @@
       function selecionados() { return explore ? el._fonte() : dados.registros.filter(function (r) { return ativos[r.c]; }); }
       function linhaItem(r, comEndereco) {
         var tag = r.t ? '<span class="m-tag">' + esc(r.t) + "</span>" : "";
-        var links = '<a class="m-ficha" href="' + RAIZ + r.u + '">Ver ficha</a>' + (r.i ? '<a href="' + esc(r.i) + '" target="_blank" rel="noopener noreferrer">Instagram<span class="sr-only"> (abre em nova aba)</span></a>' : "") + (r.s ? '<a href="' + esc(r.s) + '" target="_blank" rel="noopener noreferrer">Site<span class="sr-only"> (abre em nova aba)</span></a>' : "");
+        var links = '<a class="m-ficha" href="' + RAIZ + r.u + '">Ver ficha</a>' + (r.i ? '<a href="' + esc(r.i) + '" target="_blank" rel="noopener noreferrer">INSTAGRAM<span class="sr-only"> (abre em nova aba)</span></a>' : "") + (r.s ? '<a href="' + esc(r.s) + '" target="_blank" rel="noopener noreferrer">SITE<span class="sr-only"> (abre em nova aba)</span></a>' : "");
         if (r.la != null && (r.c === "lojas" || r.c === "bares")) {
           var destino = encodeURIComponent([r.e, r.n, MUN[r.m][0], MUN[r.m][1]].filter(Boolean).join(", "));
           links += '<a href="https://www.google.com/maps/dir/?api=1&amp;destination=' + destino + '" target="_blank" rel="noopener noreferrer">Como chegar<span class="sr-only"> (abre em nova aba)</span></a>';
