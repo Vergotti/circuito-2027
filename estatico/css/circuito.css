@@ -513,6 +513,10 @@ div.row .meta{line-height:1.45;margin-top:2px}
 .ranking+.ranking{margin-top:26px}
 .ranking h3{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:23px;margin:10px 0 10px;line-height:1.12}
 .bar-row .pos{font-family:var(--dados);font-size:12px;color:var(--escuro);display:inline-block;min-width:30px}
+/* Lojas em destaque (revisão 7 da 4.2): fio fino sob o título, fio grosso sob a última loja */
+[data-home-lojas] .subhead{border-bottom-width:1px}
+[data-home-lojas] .rows{border-bottom:2px solid var(--preto)}
+[data-home-lojas] .rows .row:first-child{border-top:0}
 @media (min-width:1081px){
   .conheca-grid:has([data-home-lojas]){align-items:stretch}
   [data-home-lojas]{display:flex;flex-direction:column}

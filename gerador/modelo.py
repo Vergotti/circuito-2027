@@ -21,6 +21,24 @@ LUPA = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
         '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>')
 
 
+
+# Versão dos arquivos estáticos (revisão 7 da 4.2): o endereço de cada CSS e JS leva ?v= com o início do hash do
+# conteúdo, para que navegadores e o cache do GitHub Pages nunca sirvam uma versão antiga depois de uma publicação.
+import hashlib as _hashlib
+import os as _os
+_ESTATICO = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "estatico")
+_VERSOES = {}
+
+
+def versao(rel):
+    if rel not in _VERSOES:
+        try:
+            with open(_os.path.join(_ESTATICO, rel), "rb") as f:
+                _VERSOES[rel] = _hashlib.sha256(f.read()).hexdigest()[:10]
+        except OSError:
+            _VERSOES[rel] = "0"
+    return _VERSOES[rel]
+
 def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=False, cabeca="", js_extra=()):
     e = html.escape
     def vini(classe, altura):
@@ -44,7 +62,7 @@ def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=F
 {cabeca}
 <link rel="preload" href="{base}estatico/fontes/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{base}estatico/fontes/dmsans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{base}estatico/css/circuito.css">
+<link rel="stylesheet" href="{base}estatico/css/circuito.css?v={versao('css/circuito.css')}">
 <link rel="icon" href="{base}estatico/img/favicon.png" type="image/png">
 </head>
 <body>
@@ -86,8 +104,8 @@ def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=F
 </div>
 </footer>
 <nav class="bottomnav" aria-label="Navegação principal no celular">{pilares}</nav>
-<script src="{base}estatico/js/circuito.js" defer></script>
-{f'<script src="{base}estatico/js/mapa.js" defer></script>' if mapa else ""}{"".join(f'<script src="{base}estatico/js/{j}" defer></script>' for j in js_extra)}
+<script src="{base}estatico/js/circuito.js?v={versao('js/circuito.js')}" defer></script>
+{f'<script src="{base}estatico/js/mapa.js?v={versao("js/mapa.js")}" defer></script>' if mapa else ""}{"".join(f'<script src="{base}estatico/js/{j}?v={versao("js/" + j)}" defer></script>' for j in js_extra)}
 </body>
 </html>
 """
