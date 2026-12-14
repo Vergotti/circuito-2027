@@ -29,21 +29,30 @@ def slug(texto):
 
 def atribuir_enderecos(registros):
     """Endereço da página de cada registro (provisório até a coluna de ID estável, prevista para a etapa 4).
-    Feiras: nome e data. Demais: nome, cidade e UF; repetições recebem -2, -3 na ordem da planilha."""
+    Feiras: nome e data; sem data, sufixo próprio (-recorrente ou -sem-data). Demais: nome, cidade e UF.
+    Repetições recebem -2, -3 na ordem da planilha. Cada endereço é conferido contra todos os já atribuídos
+    na categoria, para que nenhuma ficha sobrescreva outra."""
     for aba, lista in registros.items():
         if aba not in ROTA_CATEGORIA:
             continue
-        vistos = {}
+        usados = set()
         for r in lista:
             if aba == "Feiras":
-                base = slug(r.get("Nome do Evento")) + ("-" + r["Data"][:10] if r.get("Data") else "")
+                nome = slug(r.get("Nome do Evento")) or "feira"
+                if r.get("Data"):
+                    base = f"{nome}-{r['Data'][:10]}"
+                else:
+                    base = f"{nome}-{'recorrente' if r.get('Tipo') == 'Recorrente' else 'sem-data'}"
             else:
                 uf = r.get("UF") or r.get("Estado", "")
-                base = "-".join(p for p in (slug(r.get("Nome")), slug(r.get("Cidade")), slug(uf)) if p)
-            n = vistos.get(base, 0) + 1
-            vistos[base] = n
-            r["_id"] = base if n == 1 else f"{base}-{n}"
-            r["_url"] = f"{ROTA_CATEGORIA[aba]}/{r['_id']}/"
+                base = "-".join(p for p in (slug(r.get("Nome")), slug(r.get("Cidade")), slug(uf)) if p) or "registro"
+            candidato, n = base, 1
+            while candidato in usados:
+                n += 1
+                candidato = f"{base}-{n}"
+            usados.add(candidato)
+            r["_id"] = candidato
+            r["_url"] = f"{ROTA_CATEGORIA[aba]}/{candidato}/"
 
 
 def instagram_url(valor):

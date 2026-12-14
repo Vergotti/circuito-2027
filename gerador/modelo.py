@@ -21,7 +21,7 @@ LUPA = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
         '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>')
 
 
-def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=False):
+def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=False, cabeca=""):
     e = html.escape
     def vini(classe, altura):
         return (f'<img class="{classe}" src="{base}estatico/img/vini-70.webp" '
@@ -41,6 +41,7 @@ def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=F
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {robots}{desc}<title>{e(titulo)}</title>
+{cabeca}
 <link rel="preload" href="{base}estatico/fontes/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{base}estatico/fontes/dmsans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{base}estatico/css/circuito.css">

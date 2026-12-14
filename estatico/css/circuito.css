@@ -308,3 +308,51 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .mapa-lista{width:auto;max-height:320px;border-left:0;border-top:1px solid #2a2a2a}
   .m-perto{margin-left:0}
 }
+
+/* Ficha de feira · Explore v1.1 (operação 3.1) */
+.pagina-ficha{padding:18px var(--margem) 20px}
+.back-btn{color:var(--vermelho-texto);font-weight:900;font-size:14px;min-height:44px;display:inline-flex;align-items:center;padding:8px 2px;text-decoration:none}
+.back-btn:hover{text-decoration:underline}
+.ficha-url{font-size:12px;color:var(--cinza-texto)}
+.tag.st-realizada{background:var(--escuro)}
+.tag.st-adiada{background:var(--branco);color:var(--preto);border:2px dashed var(--preto);padding:1px 6px}
+.tag.st-cancelada{background:var(--preto);text-decoration:line-through}
+.tag.st-prevista{background:var(--azul);color:var(--preto)}
+.tag.st-recorrente{background:var(--branco);color:var(--vermelho-texto);border:1px solid var(--vermelho-texto);padding:2px 7px}
+.status-banner{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:2px dashed var(--preto);background:var(--azul-claro);padding:14px 18px;margin:16px 0 0;font-size:15px;line-height:1.55}
+.status-banner.cancelled{border-style:solid;background:var(--preto);color:var(--branco)}
+.ficha .lede{font-size:18px;line-height:1.62;color:var(--escuro);margin:0 0 22px;max-width:62ch}
+.ficha .lede b{color:var(--preto)}
+.fact-grid{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--linha-forte);background:var(--azul-claro);margin-bottom:24px}
+.fact{padding:15px 18px;border-right:1px solid var(--linha);border-bottom:1px solid var(--linha);min-width:0}
+.fact:nth-child(2n){border-right:0}
+.fact span{font-family:var(--dados);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--escuro);display:block;margin-bottom:6px}
+.fact b{font-size:16px;line-height:1.45;display:block;overflow-wrap:anywhere}
+.fact b a{color:var(--preto);text-decoration-color:var(--vermelho)}
+.fact small{font-size:13px;color:var(--escuro);line-height:1.5;display:block;margin-top:2px}
+.ficha .service-row{margin-bottom:26px}
+.subhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--preto);padding-bottom:9px}
+.subhead h2{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:25px;margin:0}
+.subhead .scope{font-family:var(--dados);font-size:11.5px;color:var(--escuro)}
+.loc-map{position:relative;border:1px solid var(--preto);background:#191a1a;height:300px;overflow:hidden}
+.loc-map.leaflet-container{background:#191a1a}
+.loc-map.leaflet-container .leaflet-control-attribution{background:rgba(17,17,17,.92);color:#E6E6E6;font-size:11px}
+.loc-map.leaflet-container .leaflet-control-attribution a{color:#F2F2EE;text-decoration:underline;text-decoration-color:var(--vermelho)}
+.loc-map.leaflet-container .leaflet-bar a{background:#1a1a1a;color:#F2F2EE;border-bottom-color:#3a3a3a;width:36px;height:36px;line-height:36px}
+.pin-dot{width:20px;height:20px;border-radius:50%;background:var(--vermelho);border:3px solid var(--branco);box-shadow:0 0 0 6px rgba(217,71,71,.35);position:relative}
+.pin-dot::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--branco)}
+.muni-circle{width:44px;height:44px;border-radius:50%;background:rgba(217,71,71,.88);border:2px solid var(--branco);color:var(--branco);font-family:var(--dados);font-weight:700;display:flex;align-items:center;justify-content:center}
+.loc-note{font-size:13.5px;line-height:1.6;color:var(--escuro);margin:12px 0 0}
+.loc-note b{color:var(--preto)}
+.related{margin-top:40px}
+.share-box{border:1px solid var(--linha-forte);padding:16px 18px;margin-top:22px;background:var(--branco)}
+.share-box h2{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:19px;margin:0 0 6px}
+.share-box p{margin:0 0 12px;font-size:14px;color:var(--escuro);line-height:1.55}
+@media (max-width:1080px){.ficha-grid{grid-template-columns:1fr 340px;gap:30px}}
+@media (max-width:900px){.ficha-grid{grid-template-columns:1fr}}
+@media (max-width:680px){
+  .fact-grid{grid-template-columns:1fr}
+  .fact{border-right:0}
+  .ficha h1{font-size:36px}
+  .loc-map{height:250px}
+}

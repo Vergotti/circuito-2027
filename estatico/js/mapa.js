@@ -242,6 +242,33 @@
     });
   }
 
+  /* Mapa pequeno da ficha (operação 3.1): ponto exato com coordenadas confiáveis; sem elas, círculo na sede do
+     município, identificado na nota como representação por município. Roda do mouse só depois de um clique;
+     no celular, o mapa não prende a rolagem da página. */
+  function iniciarFicha(el) {
+    carregarLeaflet().then(function () {
+      var L = window.L, celular = window.matchMedia("(max-width: 680px)").matches;
+      var lat = parseFloat(el.getAttribute("data-lat")), lng = parseFloat(el.getAttribute("data-lng"));
+      var exato = el.getAttribute("data-mapa-ficha") === "exato";
+      var mapa = L.map(el, { center: [lat, lng], zoom: exato ? 15 : 10, scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: false, zoomControl: true });
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=" + CARTO_KEY, {
+        subdomains: "abcd", maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" rel="noopener">CARTO</a>'
+      }).addTo(mapa);
+      var icone = exato ? L.divIcon({ className: "", html: '<span class="pin-dot"></span>', iconSize: [20, 20], iconAnchor: [10, 10] })
+                        : L.divIcon({ className: "", html: '<span class="muni-circle">1</span>', iconSize: [44, 44], iconAnchor: [22, 22] });
+      L.marker([lat, lng], { icon: icone, keyboard: false, interactive: false }).addTo(mapa);
+      mapa.once("click", function () { mapa.scrollWheelZoom.enable(); });
+    }).catch(function () { el.textContent = "Não foi possível carregar o mapa agora."; });
+  }
+  var fichas = document.querySelectorAll("[data-mapa-ficha]");
+  if ("IntersectionObserver" in window) {
+    var obsF = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en) { if (en.isIntersecting) { obsF.unobserve(en.target); iniciarFicha(en.target); } });
+    }, { rootMargin: "300px" });
+    fichas.forEach(function (b) { obsF.observe(b); });
+  } else fichas.forEach(iniciarFicha);
+
   /* O mapa só é baixado quando o bloco chega perto da área visível */
   var blocos = document.querySelectorAll("[data-mapa]");
   if ("IntersectionObserver" in window) {

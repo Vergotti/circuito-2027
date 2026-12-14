@@ -330,6 +330,44 @@ def main():
                            noindex=True, mapa=True))
         paginas += 1
     log(f"   Páginas: {paginas} ({'com' if com_componentes else 'sem'} página de componentes) · arquivos estáticos copiados · municípios no painel de cidade: {len(cidades)}")
+
+    # Operação 3.1: fichas de feiras, uma por linha da aba Feiras lida nesta execução
+    import fichas_feiras
+    def gravar(rel, texto, titulo="", descricao="", cabeca="", bruto=False):
+        destino = os.path.join(saida, *rel.split("/"))
+        if os.path.exists(destino):
+            raise RuntimeError("endereço repetido")  # nenhuma ficha pode sobrescrever outra
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        conteudo_final = texto if bruto else pagina(base_path, titulo, texto, ativo="explore", descricao=descricao,
+                                                   noindex=teste, mapa=True, cabeca=cabeca)
+        with open(destino, "w", encoding="utf-8", newline="") as f:
+            f.write(conteudo_final)
+    agora_utc = datetime.datetime.now(datetime.timezone.utc)
+    cont_f = fichas_feiras.gerar(registros, tabela_ibge, datetime.datetime.now(FUSO).date(), agora_utc, base_path,
+                                 os.environ.get("SITE_URL", "") or "https://circuitodovinil.com.br/", gravar)
+    n_feiras = len(registros["Feiras"])
+    ids = [r["_id"] for r in registros["Feiras"]]
+    no_disco = sum(1 for d in os.listdir(os.path.join(saida, "feiras")) if os.path.isfile(os.path.join(saida, "feiras", d, "index.html")))
+    integra = cont_f["fichas"] == n_feiras == no_disco and len(set(ids)) == len(ids)
+    sit = cont_f["por_situacao"]
+    log(f"   Fichas de feiras: {no_disco} geradas para {n_feiras} linhas da aba Feiras lidas agora · endereços repetidos: {len(ids) - len(set(ids))}")
+    log(f"   Situação: {sit['proxima']} próximas · {sit['recorrente']} recorrentes · {sit['realizada']} realizadas · {sit['prevista']} previstas")
+    log(f"   Agenda: {cont_f['agenda']} arquivos · Como chegar: {cont_f['como_chegar']} · organizador ligado à ficha: {cont_f['organizador_ligado']} · mapa: {cont_f['exato']} ponto exato, {cont_f['municipio']} por município")
+    paginas += no_disco
+    resumo_md_f = os.environ.get("GITHUB_STEP_SUMMARY", "")
+    if resumo_md_f:
+        with open(resumo_md_f, "a", encoding="utf-8") as f:
+            f.write("## Fichas de feiras\n\n| Conferência | Resultado |\n| --- | ---: |\n"
+                    f"| Linhas da aba Feiras lidas nesta execução | {n_feiras} |\n| Fichas gravadas | {no_disco} |\n"
+                    f"| Endereços repetidos | {len(ids) - len(set(ids))} |\n"
+                    f"| Próximas · recorrentes · realizadas · previstas | {sit['proxima']} · {sit['recorrente']} · {sit['realizada']} · {sit['prevista']} |\n"
+                    f"| Arquivos de agenda (próximas com data) | {cont_f['agenda']} |\n| Com Como chegar | {cont_f['como_chegar']} |\n"
+                    f"| Organizador ligado à ficha do organizador | {cont_f['organizador_ligado']} |\n"
+                    f"| Mapa com ponto exato · por município | {cont_f['exato']} · {cont_f['municipio']} |\n\n"
+                    + ("**Uma ficha por linha, sem endereço repetido.**\n\n" if integra else "**DIVERGÊNCIA: publicação bloqueada.**\n\n"))
+    if not integra:
+        log("   BLOQUEADO: número de fichas diferente do número de linhas ou endereço repetido.")
+        return 5
     with open(os.path.join(saida, "dados", "resumo.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in resumo.items() if k != "gerado_em_texto"}, f, ensure_ascii=False, indent=1)
     if not teste:
