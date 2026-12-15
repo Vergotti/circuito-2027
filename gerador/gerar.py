@@ -486,6 +486,39 @@ def main():
     paginas += 1
     placar_txt = " · ".join(f"{r} {n}" for n, r in cont_h["placar"])
     log(f"   Homepage: placar {placar_txt}")
+
+    # Operação 4.4: Monitor (/monitor/), com as conferências de consistência entre as seções
+    import monitor as mod_monitor
+    dados_mon, info_mon = mod_monitor.gerar(registros, tabela_ibge, RAIZ, base_path, saida, gravar, anterior, agora)
+    paginas += 1
+    resumo["monitor"] = {"impressao": info_mon["impressao"], "dados_em": info_mon["dados_em"]}
+    PM = dados_mon["placar"]
+    diverg = []
+    placar_home = {r: n for n, r in cont_h["placar"]}
+    for k, aba, rot_h in (("feiras", "Feiras", "Feiras mapeadas"), ("lojas", "Lojas", "Lojas físicas"), ("online", "Lojas Online", "Lojas online"), ("bares", "Bares de Escuta", "Bares de escuta")):
+        if PM[k]["n"] != placar_home.get(rot_h):
+            diverg.append(f"{rot_h}: Monitor {PM[k]['n']}, homepage {placar_home.get(rot_h)}")
+        tk = cont_k["totais"].get(aba)
+        if tk and (PM[k]["n"], PM[k]["municipios"], PM[k]["ufs"]) != (tk["n"], tk["municipios"], tk["ufs"]):
+            diverg.append(f"{rot_h}: Monitor {PM[k]['n']}/{PM[k]['municipios']}/{PM[k]['ufs']}, Conheça {tk['n']}/{tk['municipios']}/{tk['ufs']}")
+    soma_uf = {k: sum(n for _, n in dados_mon["por_uf"][k]) for k in PM}
+    soma_mun = {k: sum(n for _, n in dados_mon["por_mun"][k]) for k in PM}
+    D = dados_mon["dispersao"]
+    log(f"   Monitor: dados de {info_mon['dados_em']} ({info_mon['motivo']}) · placar: " +
+        " · ".join(f"{k} {PM[k]['n']} ({PM[k]['municipios']} municípios, {PM[k]['ufs']} UFs)" for k in PM))
+    log(f"   Monitor: soma por UF {soma_uf} · soma por município {soma_mun} · lojas no mapa de calor {len(dados_mon['calor'])} · "
+        f"UFs no mapa de lojas por milhão {len(dados_mon['circulos'])} · endereços com 2 ou mais lojas {len(dados_mon['enderecos'])} · "
+        f"dispersão: {len(D['pontos'])} UFs, proporção média {D['proporcao']:.4f} feiras por loja")
+    if resumo_md_f:
+        with open(resumo_md_f, "a", encoding="utf-8") as f:
+            f.write("## Monitor\n\n| Categoria | Registros | Municípios | UFs | Soma por UF | Soma por município | Homepage | Conheça |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n"
+                    + "".join(f"| {k} | {PM[k]['n']} | {PM[k]['municipios']} | {PM[k]['ufs']} | {soma_uf[k]} | {soma_mun[k]} | {placar_home.get(r)} | "
+                              f"{(cont_k['totais'].get(a) or {}).get('n', 'n/a')} |\n"
+                              for k, a, r in (("feiras", "Feiras", "Feiras mapeadas"), ("lojas", "Lojas", "Lojas físicas"), ("online", "Lojas Online", "Lojas online"), ("bares", "Bares de Escuta", "Bares de escuta")))
+                    + f"\nData dos dados: {info_mon['dados_em']} ({info_mon['motivo']}). Resultado: {'conforme' if not diverg else 'BLOQUEADO'}\n\n")
+    if diverg:
+        log("   BLOQUEADO: números do Monitor diferentes das demais seções: " + "; ".join(diverg))
+        return 5
     rk = lambda l: ", ".join(f"{p}º {u} {n}" for p, u, n in l)
     log(f"   Homepage: ranking de lojas físicas {rk(cont_h['rk_lojas'])} · ranking de feiras realizadas {rk(cont_h['rk_feiras'])}")
     log(f"   Homepage: fim de semana {cont_h['fds']} ({cont_h['no_fds']} feiras) · destaques {cont_h['destaques']} ({'seleção editorial' if cont_h['editorial'] else 'próximas feiras'}) · lojas {', '.join(n + ' (' + u + ')' for n, u in cont_h['lojas'])} · Leia em destaque: {cont_h['leia'][0] + ', ' + cont_h['leia'][1] if cont_h['leia'] else 'nenhum'}")
