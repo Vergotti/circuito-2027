@@ -1,0 +1,25 @@
+name: Testar acesso do Leia
+
+# Operação 5.1: só leitura e só manual. Não gera nem publica o site.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências
+        run: pip install --quiet -r requirements.txt
+      - name: Testar a planilha editorial e a pasta do Drive
+        env:
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+          EDITORIAL_SHEET_ID: ${{ secrets.EDITORIAL_SHEET_ID }}
+          LEIA_FOLDER_ID: ${{ secrets.LEIA_FOLDER_ID }}
+        run: python gerador/testar_leia.py
