@@ -163,8 +163,7 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
 <section class="block limite" id="mapa"><div class="sec-head head-side"><h2>Mapa do Circuito</h2>
 <p class="desc">{e(textos.texto("mapa"))}</p>
 <a class="linkbtn" href="{base}mapa/">Abrir o Mapa do Circuito →</a></div>
-{c.bloco_mapa("homepage", ["feiras", "lojas", "online", "bares", "organizadores", "leiloes", "fabricantes"], titulo="Mapa do Circuito")}
-<div class="map-cta"><p>Todo o mapeamento em um só mapa <span class="mono">· por município, com filtros por categoria</span></p><a class="btn red" href="{base}mapa/">Abrir o Mapa do Circuito →</a></div></section>
+{c.bloco_mapa("homepage", ["feiras", "lojas", "online", "bares", "organizadores", "leiloes", "fabricantes"], titulo="Mapa do Circuito")}</section>
 <section class="block limite" id="leia">{sec_head("03", "Leia", e(textos.texto("leia")), ("Arquivo de Leia", f"{base}leia/"))}
 <div class="leia-grid">{leia_html}<div class="leia-list">{leia_lista}</div></div></section>
 <section class="block tint" id="monitor"><div class="limite">{sec_head("04", "Monitor", e(textos.texto("monitor")))}

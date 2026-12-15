@@ -253,6 +253,7 @@ def bloco_mapa(modo="completo", categorias=None, titulo="Mapa do Circuito"):
     filtros = ""
     if modo == "completo":
         filtros = ('<div class="mapa-barra" role="group" aria-label="Categorias no mapa"><span class="rot">Mostrar</span>'
+                   + '<button type="button" class="m-filtro m-todos" data-todos aria-pressed="true">Todos</button>'
                    + "".join(f'<button type="button" class="m-filtro" data-filtro="{c}" aria-pressed="true">{rot[c]}</button>' for c in cats)
                    + '<button type="button" class="m-perto" data-perto>◎ Perto de mim</button></div>'
                    + ('<div class="mapa-subfiltros" role="group" aria-label="Classificação dos bares de escuta" data-subfiltros hidden></div>' if "bares" in cats else ""))
@@ -275,6 +276,11 @@ def bloco_mapa(modo="completo", categorias=None, titulo="Mapa do Circuito"):
                 '<div class="mapa-legenda"><span><i class="lg-mun"></i>Círculo numerado: quantidade de feiras por município, em escala fixa</span>'
                 '<span><i class="lg-loja"></i>Ponto vermelho e branco: localização física exata, quando há coordenadas confiáveis</span>'
                 '<span class="nota">Sem coordenadas confiáveis, a feira é representada pelo município.</span></div></div>')
+    if modo == "homepage":  # revisão 3 da 4.4: legenda compacta dentro do mapa, sem a nota e sem faixa inferior
+        return (f'<div class="mapa mapa-home" data-mapa="homepage" data-categorias="{",".join(cats)}" role="region" aria-label="{e(titulo)}">'
+                '<div class="mapa-corpo"><div class="mapa-area"></div><p class="mapa-aviso" role="status" hidden></p>'
+                '<div class="mapa-legenda mapa-legenda-sobre" aria-label="Legenda do mapa"><span><i class="lg-loja"></i>Loja física: endereço exato</span>'
+                '<span><i class="lg-bar"></i>Bar de escuta: endereço exato</span><span><i class="lg-mun"></i>Círculo numerado: registros no município, sem endereço exato</span></div></div></div>')
     return (f'<div class="mapa" data-mapa="{modo}" data-categorias="{",".join(cats)}" role="region" aria-label="{e(titulo)}">{filtros}'
             f'<div class="mapa-corpo"><div class="mapa-area"></div>{lista}<p class="mapa-aviso" role="status" hidden></p></div>'
             '<div class="mapa-legenda"><span><i class="lg-loja"></i>Loja física: endereço exato</span><span><i class="lg-bar"></i>Bar de escuta: endereço exato</span>'

@@ -270,6 +270,10 @@
 
       function listar() {
         if (!lista) return;
+        if (!explore && !cats.some(function (c) { return ativos[c]; })) {
+          lista.innerHTML = '<p class="mapa-lista-vazia">Selecione uma ou mais categorias para visualizar os registros no mapa.</p>';
+          return;
+        }
         var itens;
         if (estado.perto) {
           itens = estado.pontos.map(function (p) { return { p: p, d: distKm(estado.perto, [p._grupo[0].la, p._grupo[0].lo]) }; })
@@ -304,11 +308,21 @@
         });
       }
 
+      /* Botão TODOS (revisão 3 da 4.4): ativa todas as categorias e volta a Todos os bares; fica ativo só com todas */
+      var botaoTodos = el.querySelector("[data-todos]");
+      function marcarTodos() { if (botaoTodos) botaoTodos.setAttribute("aria-pressed", String(cats.every(function (c) { return ativos[c]; }))); }
+      if (botaoTodos) botaoTodos.addEventListener("click", function () {
+        cats.forEach(function (c) { ativos[c] = true; });
+        el.querySelectorAll("[data-filtro]").forEach(function (b) { b.setAttribute("aria-pressed", "true"); });
+        estado.classe = ""; marcarTodos(); mapa.closePopup(); desenhar();
+      });
+      marcarTodos();
       el.querySelectorAll("[data-filtro]").forEach(function (b) {
         b.addEventListener("click", function () {
           var c = b.getAttribute("data-filtro");
           ativos[c] = !ativos[c]; b.setAttribute("aria-pressed", String(!!ativos[c]));
           if (c === "bares" && !ativos.bares) estado.classe = "";  /* ao desligar os bares, a classificação volta a Todos os bares */
+          marcarTodos();
           mapa.closePopup(); desenhar();
         });
       });
