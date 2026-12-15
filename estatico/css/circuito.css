@@ -842,7 +842,6 @@ div.row .meta{line-height:1.45;margin-top:2px}
 /* Revisão 6 da 4.4: data de atualização toda em vermelho; Monitor no celular */
 .atualizado .val{color:var(--vermelho-texto)}
 .barrow.sizer{display:none}
-.monitor .rk-end .nome small .m{display:none}
 @media (max-width:680px){
   /* navegação interna: rótulo, grade de duas colunas, busca em toda a largura */
   .dashnav{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding:10px 14px 12px}
@@ -865,15 +864,6 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .monitor .barrow .bar{display:block}
   .monitor .barrow.sizer{display:contents}
   .monitor .barrow.sizer>span{visibility:hidden;height:0;padding:0;margin:0;overflow:hidden}
-  /* lojas por milhão: posição, estado e valor */
-  .monitor .rk-milhao .nome small,.monitor .rk-milhao .val small{display:none}
-  /* endereços com mais lojas: nome em destaque, município e UF abaixo, valor à direita */
-  .monitor .viz-end .viz-sub{display:none}
-  .monitor .rk-end li{align-items:flex-start}
-  .monitor .rk-end .nome small{display:block;margin:3px 0 0;font-weight:400;font-size:12.5px}
-  .monitor .rk-end .nome small .d{display:none}
-  .monitor .rk-end .nome small .m{display:inline}
-  .monitor .rk-end .val small{display:none}
 }
 
 .monitor .ver-tabela{max-width:100%;overflow-x:auto}
@@ -887,4 +877,15 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .monitor .barras.duas-linhas .lab{grid-column:1/-1;padding:6px 0 3px}
   .monitor .barras.duas-linhas .val{padding-bottom:4px}
 }
+
+/* Revisão 8 da 4.4: Monitor sem chamadas de indicador, sem busca interna e sem tabelas fora dos dois mapas temáticos;
+   mesmo conteúdo no desktop e no celular */
+.monitor .placar .cel:hover{background:transparent}
+.monitor .placar-head{margin-bottom:12px}
+.monitor .acessos.acessos-um{grid-template-columns:1fr}
+.monitor .ranklist .val{font-family:var(--dados);font-weight:700;color:var(--vermelho-texto)}
+.monitor .rk-end li{align-items:flex-start}
+.monitor .rk-end .nome small{display:block;margin:3px 0 0;font-weight:400;font-size:12.5px;white-space:normal}
+.monitor .rk-milhao li{align-items:flex-start}
+.monitor .rk-milhao .nome small{display:block;margin:3px 0 0;font-weight:400;font-size:12.5px;white-space:normal}
 

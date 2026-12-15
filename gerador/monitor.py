@@ -209,7 +209,12 @@ def tabela(titulo, cab, linhas):
             f'<thead><tr>{cabecalho}</tr></thead><tbody>{corpo}</tbody></table></details>')
 
 
-def viz(base, ind, titulo, sub, corpo, cls="s6", ident="", link=True):
+def sem_tabela(*_):
+    """Revisão 8 da 4.4: VER TABELA só nos mapas de densidade e de lojas por milhão; os demais blocos não têm tabela."""
+    return ""
+
+
+def viz(base, ind, titulo, sub, corpo, cls="s6", ident="", link=False):
     a = f' id="{ident}"' if ident else ""
     lk = (f'<a class="ver-todas" href="{base}monitor/{ind}/" aria-label="Abrir a página do indicador {e(titulo)}">Abrir indicador →</a>' if link else "")
     s = f'<p class="viz-sub">{e(sub)}</p>' if sub else ""
@@ -229,16 +234,16 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
 
     # Placar
     cel = "".join(
-        f'<a class="cel" href="{base}monitor/{ind}/" aria-label="Abrir indicador de {e(rot)}"><span class="cat">{e(rot)}</span>'
+        f'<div class="cel"><span class="cat">{e(rot)}</span>'
         f'<span class="big">{fmt(P[k]["n"])}<small>{e(suf)}</small></span><span class="sub-nums">'
         f'<span><b>{fmt(P[k]["municipios"])}</b><span>{"município" if P[k]["municipios"] == 1 else "municípios"}</span></span>'
-        f'<span><b>{fmt(P[k]["ufs"])}</b><span>{"unidade" if P[k]["ufs"] == 1 else "unidades"} da Federação</span></span></span></a>'
+        f'<span><b>{fmt(P[k]["ufs"])}</b><span>{"unidade" if P[k]["ufs"] == 1 else "unidades"} da Federação</span></span></span></div>'
         for k, aba, rot, suf, ind in CATS)
-    tab_placar = tabela("Placar do mapeamento", ["Categoria", "Registros", "Municípios", "Unidades da Federação"],
+    tab_placar = sem_tabela("Placar do mapeamento", ["Categoria", "Registros", "Municípios", "Unidades da Federação"],
                         [[e(rot), fmt(P[k]["n"]), fmt(P[k]["municipios"]), fmt(P[k]["ufs"])] for k, aba, rot, suf, ind in CATS])
 
     # Mapa principal: módulo cartográfico único (operação 2.4), com lojas físicas, bares de escuta e lojas online
-    mapa_tab = tabela("Registros do mapa principal por unidade da Federação", ["Unidade da Federação", "Lojas físicas", "Bares de escuta", "Lojas online"],
+    mapa_tab = sem_tabela("Registros do mapa principal por unidade da Federação", ["Unidade da Federação", "Lojas físicas", "Bares de escuta", "Lojas online"],
                       [[e(c.NOME_UF[u]), fmt(dict(d["por_uf"]["lojas"]).get(u, 0)), fmt(dict(d["por_uf"]["bares"]).get(u, 0)), fmt(dict(d["por_uf"]["online"]).get(u, 0))]
                        for u in sorted(c.NOME_UF, key=lambda u: chave_nome(c.NOME_UF[u]))
                        if any(dict(d["por_uf"][k]).get(u) for k in ("lojas", "bares", "online"))])
@@ -262,24 +267,24 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
     def barras_uf(k):
         linhas = [(c.NOME_UF[u].upper(), "", n) for u, n in d["por_uf"][k]]
         tot = P[k]["n"]
-        t = tabela("Por unidade da Federação", ["Unidade da Federação", "Registros", "Participação"],
+        t = sem_tabela("Por unidade da Federação", ["Unidade da Federação", "Registros", "Participação"],
                    [[e(c.NOME_UF[u]), fmt(n), fmt(n / tot * 100, 1) + "%"] for u, n in d["por_uf"][k]])
         return c.barras(f"barras-{k}-uf", linhas, tot) + t
 
     def barras_mun(k):
         linhas = [(d["mun_rot"][cod], "", n) for cod, n in d["por_mun"][k]]
         tot = P[k]["n"]
-        t = tabela("Por município", ["Município", "Registros", "Participação"],
+        t = sem_tabela("Por município", ["Município", "Registros", "Participação"],
                    [[e(d["mun_rot"][cod]), fmt(n), fmt(n / tot * 100, 1) + "%"] for cod, n in d["por_mun"][k]])
         return c.barras(f"barras-{k}-cidade", linhas, tot, passo=10) + t
 
     milhao10 = ate_posicao(d["milhao"], lambda m: m["taxa"], 10)
-    milhao_html = ranklist([(p, e(m["nome"]), f'{fmt(m["lojas"])} {"loja" if m["lojas"] == 1 else "lojas"}', f'{fmt(m["taxa"], 2)} <small>lojas/milhão</small>') for p, m in milhao10], "rk-milhao")
+    milhao_html = ranklist([(p, e(m["nome"]), f'{fmt(m["lojas"])} {"loja" if m["lojas"] == 1 else "lojas"}', f'{fmt(m["taxa"], 2)} lojas/milhão') for p, m in milhao10], "rk-milhao", ponto=False)
     end10 = ate_posicao(d["enderecos"], lambda g: g["n"], 10)
-    end_html = ranklist([(p, e(g["endereco"]), f'<span class="d">· {e(g["cidade"])}/{e(g["uf"])}</span><span class="m">{e(g["cidade"])} · {e(g["uf"])}</span>', f'{g["n"]} <small>lojas</small>') for p, g in end10], "rk-end", ponto=False) + tabela(
+    end_html = ranklist([(p, e(g["endereco"]), f'{e(g["cidade"])} · {e(g["uf"])}', f'{g["n"]} lojas') for p, g in end10], "rk-end", ponto=False) + sem_tabela(
         "Endereços com mais lojas", ["Posição", "Endereço", "Município", "Lojas"],
         [[f"{p:02d}", e(g["endereco"]), e(f'{g["cidade"]}/{g["uf"]}'), fmt(g["n"])] for p, g in end10])
-    milhao_tab = tabela("Lojas por milhão de habitantes", ["Posição", "Unidade da Federação", "Lojas físicas", "Lojas por milhão"],
+    milhao_tab = sem_tabela("Lojas por milhão de habitantes", ["Posição", "Unidade da Federação", "Lojas físicas", "Lojas por milhão"],
                         [[f"{p:02d}", e(m["nome"]), fmt(m["lojas"]), fmt(m["taxa"], 2)] for p, m in milhao10])
 
     tot_lojas = d["fisicas"] + d["online"]
@@ -289,7 +294,7 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
             f'<i class="a" style="width:{pf:.1f}%"></i><i class="b" style="width:{po:.1f}%"></i></div>'
             f'<div class="prop-leg2"><span><i class="dot a"></i>Físicas <b>{fmt(d["fisicas"])}</b> · {fmt(pf, 1)}%</span>'
             f'<span><i class="dot b"></i>Online <b>{fmt(d["online"])}</b> · {fmt(po, 1)}%</span><span>Total de lojas mapeadas: <b>{fmt(tot_lojas)}</b></span></div>'
-            + tabela("Lojas físicas e online", ["Categoria", "Lojas", "Participação"],
+            + sem_tabela("Lojas físicas e online", ["Categoria", "Lojas", "Participação"],
                      [["Lojas físicas", fmt(d["fisicas"]), fmt(pf, 1) + "%"], ["Lojas online", fmt(d["online"]), fmt(po, 1) + "%"], ["Total", fmt(tot_lojas), "100%"]]))
 
     # Dispersão
@@ -318,7 +323,7 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
     leit = "".join(f'<div><h5>{t}</h5>' + "".join(f'<p>{e(p["nome"])}<b>{p["lojas"]} {"loja" if p["lojas"] == 1 else "lojas"} · {p["feiras"]} {"feira" if p["feiras"] == 1 else "feiras"}</b></p>' for p in D["leitura"][k]) + "</div>"
                    for k, t in blocos_leit if k in D["leitura"])
     scatter += f'<div class="leitura">{leit}</div>' if leit else ""
-    scatter += tabela("Lojas e feiras por unidade da Federação", ["Unidade da Federação", "Lojas físicas", "Feiras"],
+    scatter += sem_tabela("Lojas e feiras por unidade da Federação", ["Unidade da Federação", "Lojas físicas", "Feiras"],
                       [[e(f'{p["nome"]} · {p["uf"]}'), fmt(p["lojas"]), fmt(p["feiras"])] for p in sorted(D["pontos"], key=lambda p: chave_nome(p["nome"]))])
 
     # Top 5 por categoria
@@ -334,7 +339,7 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
     t4, s4 = top(d["por_mun"]["feiras"], lambda it: e(d["mun_rot"][it[0]]), "feiras")
     rank = (f'<div class="rank-grid"><div><h5>Estados com mais lojas</h5>{t1}</div><div><h5>Cidades com mais lojas</h5>{t2}</div>'
             f'<div><h5>Estados com mais feiras</h5>{t3}</div><div><h5>Cidades com mais feiras</h5>{t4}</div></div>'
-            + tabela("Top 5 por categoria", ["Lista", "Posição", "Nome", "Registros"],
+            + sem_tabela("Top 5 por categoria", ["Lista", "Posição", "Nome", "Registros"],
                      [[lst, f"{p:02d}", e(nm(it)), fmt(it[1])] for lst, sel, nm in
                       (("Estados com mais lojas", s1, lambda it: c.NOME_UF[it[0]]), ("Cidades com mais lojas", s2, lambda it: d["mun_rot"][it[0]]),
                        ("Estados com mais feiras", s3, lambda it: c.NOME_UF[it[0]]), ("Cidades com mais feiras", s4, lambda it: d["mun_rot"][it[0]]))
@@ -344,11 +349,9 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
 <section class="limite pagina-explore mon-cabeca">{c.cabecalho_secao(base, "monitor")}
 <div class="atualizado"><div><span class="rot">Dados atualizados</span><span class="val">{data_texto(dados_em)}</span></div></div></section>
 <section class="placar-wrap limite" aria-label="Placar geral do mapeamento"><div class="placar-head"><h2>O mapeamento em números</h2>
-<a class="ver-todas" href="{base}monitor/placar/">Abrir o placar →</a></div><div class="placar">{cel}</div>{tab_placar}</section>
+</div><div class="placar">{cel}</div></section>
 <nav class="dashnav limite-in" aria-label="Blocos do dashboard"><span class="lab">Neste dashboard</span>
-<a href="#mapa-principal">Mapa</a><a href="#bloco-geografia">Mapas temáticos</a><a href="#bloco-lojas">Lojas físicas</a><a href="#bloco-feiras">Feiras</a><a href="#bloco-comparativas">Comparações</a>
-<form class="mini-search" action="{base}monitor/indicadores/" method="get" role="search"><label class="sr-only" for="busca-dash">Buscar indicadores</label>
-<input id="busca-dash" name="q" type="search" placeholder="Buscar indicador..." autocomplete="off"><button type="submit">Buscar</button></form></nav>
+<a href="#mapa-principal">Mapa</a><a href="#bloco-geografia">Mapas temáticos</a><a href="#bloco-lojas">Lojas físicas</a><a href="#bloco-feiras">Feiras</a><a href="#bloco-comparativas">Comparações</a></nav>
 <div class="limite">{mapa_html}</div>
 <div class="dash limite">
 {viz(base, "densidade", "Densidade de lojas", "", dens, "s6", "bloco-geografia")}
@@ -356,14 +359,13 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
 {viz(base, "lojas-uf", "Lojas por estado", "Lojas físicas mapeadas", barras_uf("lojas"), "s6 grupo", "bloco-lojas")}
 {viz(base, "lojas-cidade", "Lojas por cidade", "Lojas físicas mapeadas", barras_mun("lojas"), "s6 grupo")}
 {viz(base, "lojas-milhao", "Lojas por milhão de habitantes", "Lojas físicas por milhão de habitantes", milhao_html + milhao_tab, "s6")}
-{viz(base, "enderecos", "Endereços com mais lojas", "Lojas no mesmo endereço", end_html, "s6 viz-end")}
+{viz(base, "enderecos", "Endereços com mais lojas", "", end_html, "s6 viz-end")}
 {viz(base, "feiras-uf", "Feiras por estado", "Feiras cadastradas", barras_uf("feiras"), "s6 grupo", "bloco-feiras")}
 {viz(base, "feiras-cidade", "Feiras por cidade", "Feiras cadastradas", barras_mun("feiras"), "s6 grupo")}
 {viz(base, "fisicas-online", "Lojas físicas × online", f"Participação no total de {fmt(tot_lojas)} lojas mapeadas", comp, "s12 grupo", "bloco-comparativas")}
 {viz(base, "dispersao", "Lojas × feiras por estado", "", scatter, "s12")}
 {viz(base, "rankings", "Top 5 por categoria", "", rank, "s12")}
-<section class="catalogo-band" aria-label="Catálogo de indicadores e fontes e metodologia"><div class="acessos">
-<a href="{base}monitor/indicadores/"><span>Catálogo de indicadores</span><span class="seta" aria-hidden="true">→</span></a>
+<section class="catalogo-band" aria-label="Fontes e metodologia"><div class="acessos acessos-um">
 <a href="{base}monitor/metodologia/"><span>Fontes e metodologia</span><span class="seta" aria-hidden="true">→</span></a></div></section>
 </div>
 <p class="fonte-geral limite">Fonte: Mapeamento do Circuito do Vinil BR · população: {e(d["fonte_pop"])}</p>
