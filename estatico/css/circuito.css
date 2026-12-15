@@ -919,3 +919,66 @@ div.row .meta{line-height:1.45;margin-top:2px}
 .capa-grid .destaque-card .period{font-family:var(--dados);font-weight:700;font-size:13.5px;letter-spacing:.04em;color:var(--vermelho-texto);margin:0 0 12px}
 @media (max-width:680px){.agenda .agenda-card h2,.capa-grid .destaque-card h2{font-size:34px}}
 
+
+/* Operação 4.5 · Fontes e metodologia (/monitor/metodologia/): página institucional editorial em uma coluna de leitura */
+.metodo .met-head{margin-bottom:0}
+.metodo .met-head .kicker{letter-spacing:.14em}
+.met-sumario{border-bottom:1px solid var(--linha-forte)}
+.met-sumario ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.met-sumario li+li{border-left:1px solid var(--linha)}
+.met-sumario a{display:flex;align-items:baseline;gap:10px;padding:16px 16px 16px 0;min-height:44px;text-decoration:none;color:var(--preto);font-weight:700;font-size:15px;line-height:1.3}
+.met-sumario li+li a{padding-left:16px}
+.met-sumario a:hover span:last-child{color:var(--vermelho-texto)}
+.met-num{font-family:var(--dados);font-weight:700;font-size:13px;letter-spacing:.08em;color:var(--vermelho-texto)}
+.met-corpo{padding:0 var(--margem) 24px}
+.met-bloco{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:0 56px;padding:56px 0 60px;border-bottom:1px solid var(--linha-forte);scroll-margin-top:16px}
+.met-cab{align-self:start;position:sticky;top:24px}
+.met-cab .met-num{display:block;font-size:14px;letter-spacing:.14em;margin:0 0 10px}
+.met-cab h2{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:clamp(34px,3.4vw,48px);line-height:1;margin:0}
+.met-texto{max-width:68ch;font-size:17px;line-height:1.72;color:var(--escuro)}
+.met-texto p{margin:0 0 1.05em}
+.met-texto b{color:var(--preto)}
+.met-texto a{color:var(--vermelho-texto);font-weight:700;text-underline-offset:3px}
+.met-texto .met-lead{font-size:20px;line-height:1.55;color:var(--preto)}
+.met-texto h3{font-family:var(--dados);font-weight:700;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--preto);margin:2.1em 0 .9em;padding-top:14px;border-top:3px solid var(--preto);display:inline-block;min-width:96px}
+.met-texto>h3:first-child{margin-top:0}
+.met-dl{margin:0 0 1.2em;padding:0}
+.met-dl dt{font-family:var(--dados);font-weight:700;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--vermelho-texto);margin:0;padding-top:16px;border-top:1px solid var(--linha)}
+.met-dl dd{margin:4px 0 16px}
+.met-dl dd:last-child{margin-bottom:0}
+.met-formula{display:block;margin:14px 0 4px;padding:6px 0 6px 18px;border-left:3px solid var(--vermelho);font-family:var(--dados);font-size:14px;line-height:1.6;color:var(--preto)}
+.met-lista{margin:0 0 1em;padding:0;list-style:none}
+.met-lista li{position:relative;padding:12px 0 12px 26px;border-top:1px solid var(--linha)}
+.met-lista li:last-child{border-bottom:1px solid var(--linha)}
+.met-lista li::before{content:"";position:absolute;left:0;top:1.35em;width:12px;height:3px;background:var(--vermelho)}
+.met-data{font-weight:700;color:var(--preto)}
+.met-data .r{color:var(--vermelho-texto)}
+.met-cita{font-family:var(--dados);font-size:14.5px;line-height:1.7;color:var(--preto);padding:16px 0 16px 18px;border-left:3px solid var(--preto);background:var(--azul-claro);overflow-wrap:anywhere}
+.met-retorno{padding:34px 0 26px}
+.met-retorno a{display:inline-flex;align-items:center;gap:14px;min-height:44px;font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:clamp(24px,2.2vw,30px);line-height:1;color:var(--preto);text-decoration:none}
+.met-retorno a .seta{color:var(--vermelho-texto);font-family:var(--texto);font-weight:900}
+.met-retorno a:hover{color:var(--vermelho-texto)}
+@media (max-width:980px){
+  .met-sumario ol{grid-template-columns:1fr 1fr}
+  .met-sumario li+li{border-left:0}
+  .met-sumario li{border-top:1px solid var(--linha)}
+  .met-sumario li:nth-child(-n+2){border-top:0}
+  .met-sumario li:nth-child(even) a{padding-left:16px}
+  .met-sumario li:nth-child(even){border-left:1px solid var(--linha)}
+  .met-sumario li:nth-child(odd) a{padding-left:0}
+  .met-bloco{grid-template-columns:1fr;padding:40px 0 44px}
+  .met-cab{position:static;margin-bottom:22px}
+}
+@media (max-width:680px){
+  .met-corpo{padding:0 18px 18px}
+  .met-sumario ol{grid-template-columns:1fr}
+  .met-sumario li,.met-sumario li:nth-child(-n+2){border-top:1px solid var(--linha);border-left:0}
+  .met-sumario li:first-child{border-top:0}
+  .met-sumario li:nth-child(even){border-left:0}
+  .met-sumario li a,.met-sumario li:nth-child(even) a{padding:12px 0}
+  .met-bloco{padding:34px 0 38px}
+  .met-cab h2{font-size:34px}
+  .met-texto{font-size:16px;line-height:1.68}
+  .met-texto .met-lead{font-size:18px}
+  .met-cita{font-size:13.5px;padding:14px 12px 14px 14px}
+}

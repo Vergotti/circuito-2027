@@ -495,6 +495,12 @@ def main():
     dados_mon, info_mon = mod_monitor.gerar(registros, tabela_ibge, RAIZ, base_path, saida, gravar, anterior, agora)
     paginas += 1
     resumo["monitor"] = {"impressao": info_mon["impressao"], "dados_em": info_mon["dados_em"]}
+    # Operação 4.5: Fontes e metodologia (/monitor/metodologia/), com a data efetiva e a fonte populacional do Monitor
+    import metodologia
+    metodologia.gerar(base_path, gravar, dados_mon, datetime.datetime.fromisoformat(info_mon["dados_em"]),
+                      mod_monitor.data_texto(datetime.datetime.fromisoformat(info_mon["dados_em"])), conheca.CLASSES_BAR)
+    paginas += 1
+    log("   Fontes e metodologia: /monitor/metodologia/")
     PM = dados_mon["placar"]
     diverg = []
     placar_home = {r: n for n, r in cont_h["placar"]}
