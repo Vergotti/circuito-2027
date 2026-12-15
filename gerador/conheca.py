@@ -128,7 +128,24 @@ def ciclo_destaques(lojas, n=3):
     return grupos
 
 
-def gerar(registros, tabela_ibge, hoje, base, saida, gravar):
+N_DESTAQUES = 4
+MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
+
+
+def destaques_do_dia(lojas, hoje):
+    """Fonte única das lojas em destaque (revisão 10 da 4.4), usada pela homepage e pela capa do Conheça: mesmo
+    rodízio da operação 3.4 (opção A), agora com quatro lojas de estados diferentes por dia. Com cidade escolhida,
+    as duas páginas usam a mesma rotina no navegador (CircuitoDestaquesCidade, em circuito.js)."""
+    grupos = ciclo_destaques(lojas, n=N_DESTAQUES)
+    dia = (hoje - datetime.date(2026, 1, 1)).days
+    return grupos, (grupos[dia % len(grupos)] if grupos else [])
+
+
+def data_extenso(dt):
+    return f'{"1º" if dt.day == 1 else dt.day} de {MESES[dt.month - 1]} de {dt.year}'
+
+
+def gerar(registros, tabela_ibge, hoje, base, saida, gravar, dados_em=None):
     dia = (hoje - datetime.date(2026, 1, 1)).days
     totais = {}
     os.makedirs(os.path.join(saida, "dados", "conheca"), exist_ok=True)
@@ -212,15 +229,18 @@ def gerar(registros, tabela_ibge, hoje, base, saida, gravar):
 
     # Capa
     lojas = registros.get("Lojas", [])
-    trios = ciclo_destaques(lojas)
-    trio = trios[dia % len(trios)] if trios else []
+    trios, trio = destaques_do_dia(lojas, hoje)
+    n_lojas, n_ufs = totais["Lojas"]["n"], totais["Lojas"]["ufs"]
+    atualizacao = f'<p class="period">Última atualização<br>{data_extenso(dados_em)}</p>' if dados_em else ""
     links = "".join(
         f'<a href="{base}{c.ROTA_CATEGORIA[a]}/"><span>{e(rot)}<small>{e(desc)}</small></span><span class="tot">{totais[a]["n"]}</span><span class="go" aria-hidden="true">→</span></a>'
         for a, _, rot, _, _, _, desc, _ in CATS[1:])
     corpo = f"""<div class="limite pagina-explore" data-capa-conheca>
 {c.cabecalho_secao(base, "conheca")}
 <div class="capa-grid"><div class="destaque-card">
-<p class="count count-lojas"><b>{totais["Lojas"]["n"]}<span>{"loja" if totais["Lojas"]["n"] == 1 else "lojas"}</span></b><span class="linha">mapeadas pelo Circuito</span><span class="linha">em todo o Brasil</span></p>
+<h2>Lojas mapeadas<br>em todo o Brasil</h2>
+{atualizacao}
+<p class="count count-lojas"><b>{n_lojas}<span>{"loja" if n_lojas == 1 else "lojas"}</span></b><span class="linha">em {n_ufs} {"unidade" if n_ufs == 1 else "unidades"} da Federação</span></p>
 <a class="btn" href="{base}lojas/">Ver todas →</a>
 <div class="cat-links">{links}</div></div>
 <div><div class="subhead"><h2>Lojas em destaque</h2><span class="scope" data-escopo-destaque>Brasil todo</span><a class="linkbtn" href="{base}lojas/">Ver todas →</a></div>

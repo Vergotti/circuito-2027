@@ -49,14 +49,12 @@
     }).catch(function () {});
     /* Lojas: rodízio diário dentro da cidade, como na capa do Conheça */
     carregarLojas().then(function (j) {
-      var l = j.registros.filter(function (r) { return String(r.m) === String(cid.ibge); }).sort(function (a, b) { return a.n.localeCompare(b.n, "pt-BR"); });
+      var l = window.CircuitoDestaquesCidade(j.registros, cid.ibge, j.meta.hoje);
       if (!l.length) {
         blocoL.querySelector("[data-linhas]").innerHTML = '<p class="empty">Nenhuma loja ' + esc(escopo) + ' neste recorte. Conhece uma loja aí? <a class="linkbtn" href="' + RAIZ + 'participe/">Indicar um lugar →</a></p>';
         return;
       }
-      var dia = Math.round((new Date(j.meta.hoje + "T12:00:00") - new Date("2026-01-01T12:00:00")) / 864e5), ini = (dia * 4) % l.length, sel = [];
-      for (var i = 0; i < Math.min(4, l.length); i++) sel.push(l[(ini + i) % l.length]);
-      blocoL.querySelector("[data-linhas]").innerHTML = sel.map(function (r) { return linhaLoja(r); }).join("");
+      blocoL.querySelector("[data-linhas]").innerHTML = l.map(function (r) { return linhaLoja(r); }).join("");
     }).catch(function () {});
   }
 

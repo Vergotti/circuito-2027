@@ -913,3 +913,9 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .monitor .prop-leg2{flex-direction:column;align-items:flex-start;gap:10px}
 }
 
+/* Revisão 10 da 4.4: os dois boxes de abertura com a mesma estrutura (título em duas linhas, referência temporal,
+   número e unidade, abrangência, botão) */
+.agenda .agenda-card h2,.capa-grid .destaque-card h2{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:39px;line-height:1.04;margin:0 0 12px}
+.capa-grid .destaque-card .period{font-family:var(--dados);font-weight:700;font-size:13.5px;letter-spacing:.04em;color:var(--vermelho-texto);margin:0 0 12px}
+@media (max-width:680px){.agenda .agenda-card h2,.capa-grid .destaque-card h2{font-size:34px}}
+

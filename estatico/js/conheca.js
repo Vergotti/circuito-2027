@@ -33,12 +33,8 @@
     var cid = cidadeSalva();
     if (cid) {
       fetch(RAIZ + "dados/conheca/lojas.json").then(function (r) { return r.json(); }).then(function (j) {
-        var daCidade = j.registros.filter(function (r) { return String(r.m) === String(cid.ibge); })
-          .sort(function (a, b) { return a.n.localeCompare(b.n, "pt-BR"); });
-        if (!daCidade.length) return;
-        var dia = Math.round((new Date(j.meta.hoje + "T12:00:00") - new Date("2026-01-01T12:00:00")) / 864e5);
-        var ini = (dia * 3) % daCidade.length, sel = [];
-        for (var i = 0; i < Math.min(3, daCidade.length); i++) sel.push(daCidade[(ini + i) % daCidade.length]);
+        var sel = window.CircuitoDestaquesCidade(j.registros, cid.ibge, j.meta.hoje);
+        if (!sel.length) return;
         capa.querySelector("[data-destaques]").innerHTML = sel.map(linha).join("");
         capa.querySelector("[data-escopo-destaque]").textContent = cid.nome + ", " + cid.uf;
       }).catch(function () {});

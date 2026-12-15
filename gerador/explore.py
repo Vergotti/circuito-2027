@@ -146,8 +146,8 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, saida, gravar):
         nota_rec = ""
     n_fds = len(no_fds)
     link_fds = f"{base}feiras/?aba=proximas&amp;periodo=fds#acervo"
-    agenda = f"""<section class="agenda" aria-label="Agenda do Fim de Semana"><div class="explore-grid">
-<div class="agenda-card"><h2>Agenda do Fim de Semana</h2>
+    agenda = f"""<section class="agenda" aria-label="Agenda do Final de Semana"><div class="explore-grid">
+<div class="agenda-card"><h2>Agenda do Final<br>de Semana</h2>
 <p class="period">{e(texto_periodo(fds))}</p>
 <p class="count"><b>{n_fds}<span>{"feira" if n_fds == 1 else "feiras"}</span></b><span class="linha">em {len(ufs_fds)} {"unidade" if len(ufs_fds) == 1 else "unidades"} da Federação</span></p>
 <a class="btn" href="{link_fds}">Programação completa →</a>

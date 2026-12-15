@@ -417,7 +417,10 @@ def main():
 
     # Operação 3.4: Conheça, capa e listagens das seis categorias
     import conheca
-    cont_k = conheca.gerar(registros, tabela_ibge, datetime.datetime.now(FUSO).date(), base_path, saida, gravar)
+    # Data efetiva dos dados, a mesma do Monitor (revisão 10 da 4.4), para a "Última atualização" da capa do Conheça
+    import monitor as mod_monitor
+    _, dados_em_pre, _ = mod_monitor.data_dos_dados(mod_monitor.calcular(registros, tabela_ibge, RAIZ), anterior, agora)
+    cont_k = conheca.gerar(registros, tabela_ibge, datetime.datetime.now(FUSO).date(), base_path, saida, gravar, dados_em=dados_em_pre)
     paginas += 7
     linhas_k, ok_k = [], True
     for aba, t in cont_k["totais"].items():
@@ -427,12 +430,12 @@ def main():
         ok_k = ok_k and ok
         log(f"   Conheça · {ROTULOS[aba]}: {t['n']} na listagem · {no_arquivo} no arquivo de dados · {t['municipios']} municípios · {t['ufs']} UFs")
         linhas_k.append(f"| {ROTULOS[aba]} | {len(registros[aba])} | {t['n']} | {no_arquivo} | {t['municipios']} | {t['ufs']} |\n")
-    log(f"   Lojas em destaque hoje: {', '.join(n + ' (' + u + ')' for n, u in cont_k['trio_hoje'])} · ciclo de {cont_k['trios']} dias, {cont_k['trios_distintos']} com três estados diferentes")
+    log(f"   Lojas em destaque hoje: {', '.join(n + ' (' + u + ')' for n, u in cont_k['trio_hoje'])} · ciclo de {cont_k['trios']} dias, {cont_k['trios_distintos']} com quatro estados diferentes")
     if resumo_md_f:
         with open(resumo_md_f, "a", encoding="utf-8") as f:
             f.write("## Conheça\n\n| Categoria | Linhas lidas | Na listagem | No arquivo de dados | Municípios | UFs |\n| --- | ---: | ---: | ---: | ---: | ---: |\n"
                     + "".join(linhas_k)
-                    + f"\nLojas em destaque hoje: {', '.join(n + ' (' + u + ')' for n, u in cont_k['trio_hoje'])}. Ciclo de {cont_k['trios']} dias; {cont_k['trios_distintos']} com três estados diferentes.\n\n"
+                    + f"\nLojas em destaque hoje: {', '.join(n + ' (' + u + ')' for n, u in cont_k['trio_hoje'])}. Ciclo de {cont_k['trios']} dias; {cont_k['trios_distintos']} com quatro estados diferentes.\n\n"
                     + ("**Cada registro em sua listagem, sem perda.**\n\n" if ok_k else "**DIVERGÊNCIA nas listagens: publicação bloqueada.**\n\n"))
     if not ok_k:
         log("   BLOQUEADO: listagem do Conheça diferente do número de linhas da aba.")

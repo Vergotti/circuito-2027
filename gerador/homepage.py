@@ -94,9 +94,7 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
     placar = [(len(registros.get(a, [])), r) for a, r in zip(abas, rot)] + [(len(municipios), "Municípios")]
 
     # Lojas em destaque: mesmo rodízio da capa do Conheça, com quatro lojas de estados diferentes por dia
-    grupos = k.ciclo_destaques(registros.get("Lojas", []), n=4)
-    dia = (hoje - datetime.date(2026, 1, 1)).days
-    trio = grupos[dia % len(grupos)] if grupos else []
+    grupos, trio = k.destaques_do_dia(registros.get("Lojas", []), hoje)
 
     # Monitor: dois rankings estaduais, calculados a cada geração
     lojas_uf = {}

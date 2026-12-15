@@ -111,3 +111,19 @@
     });
   });
 })();
+
+/* Lojas em destaque com cidade escolhida (revisão 10 da 4.4): rotina única da homepage e da capa do Conheça.
+   Lojas físicas da cidade em ordem alfabética; a cada dia o grupo de quatro avança quatro posições (mesmo rodízio da
+   operação 3.4), com a data de referência da geração do site. */
+window.CircuitoDestaquesCidade = function (registros, ibge, hojeISO) {
+  "use strict";
+  var N = 4;
+  var l = registros.filter(function (r) { return String(r.m) === String(ibge); })
+    .sort(function (a, b) { return a.n.localeCompare(b.n, "pt-BR"); });
+  if (!l.length) return [];
+  var dia = Math.round((new Date(hojeISO + "T12:00:00") - new Date("2026-01-01T12:00:00")) / 864e5);
+  var ini = (dia * N) % l.length, sel = [];
+  for (var i = 0; i < Math.min(N, l.length); i++) sel.push(l[(ini + i) % l.length]);
+  return sel;
+};
+
