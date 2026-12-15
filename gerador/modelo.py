@@ -3,6 +3,7 @@
 Tudo o que leva a outra página é link (<a href>). Botões só para ações (buscar, trocar cidade).
 Os endereços seguem as URLs curtas aprovadas; páginas ainda não geradas respondem 404 nos testes.
 """
+import datetime
 import html
 
 PILARES = [("explore", "Explore", "feiras/"), ("conheca", "Conheça", "conheca/"), ("leia", "Leia", "leia/"),
@@ -12,8 +13,12 @@ RODAPE = [
     ("Seções", [(nome, url) for _, nome, url in PILARES]),
     ("Mapeamento", [("Lojas físicas", "lojas/"), ("Lojas online", "lojas-online/"), ("Bares de escuta", "bares-de-escuta/"), ("Mapa do Circuito", "mapa/")]),
     ("O Circuito", [("Sobre o Circuito", "sobre/"), ("Critérios de curadoria", "criterios-de-curadoria/"),
-                    ("Política de uso da base", "politica-de-uso-da-base/"), ("Política de privacidade", "privacidade/")]),
+                    ("Fontes e metodologia", "monitor/metodologia/"), ("Política de uso da base", "politica-de-uso-da-base/"),
+                    ("Política de privacidade", "privacidade/")]),
 ]
+# Ajuste global do footer (revisão 1): canais externos no quarto grupo, Acompanhe
+RODAPE_EXTERNOS = ("Acompanhe", [("Instagram", "https://www.instagram.com/circuitodovinil/"), ("Substack", "https://circuitovinil.substack.com/")])
+APRESENTACAO = "Uma plataforma independente dedicada à cultura do vinil no Brasil."
 
 PIN = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
        '<path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>')
@@ -49,8 +54,13 @@ def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=F
         f'<a href="{base}{url}"{" aria-current=\"page\"" if chave == ativo else ""}><span class="n" aria-hidden="true">0{i}</span>{nome}</a>'
         for i, (chave, nome, url) in enumerate(PILARES, start=1))
     colunas = "".join(
-        f'<div><h2>{e(t)}</h2><ul>' + "".join(f'<li><a href="{base}{u}">{e(n)}</a></li>' for n, u in links) + "</ul></div>"
+        f'<div class="foot-grupo"><h2>{e(t)}</h2><ul>' + "".join(f'<li><a href="{base}{u}">{e(n)}</a></li>' for n, u in links) + "</ul></div>"
         for t, links in RODAPE)
+    t_ext, l_ext = RODAPE_EXTERNOS
+    colunas += (f'<div class="foot-grupo"><h2>{e(t_ext)}</h2><ul>' + "".join(
+        f'<li><a href="{u}" target="_blank" rel="noopener noreferrer">{e(n)}<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (abre em nova aba)</span></a></li>'
+        for n, u in l_ext) + "</ul></div>")
+    ano = datetime.date.today().year
     robots = '<meta name="robots" content="noindex, nofollow">\n' if noindex else ""
     desc = f'<meta name="description" content="{e(descricao)}">\n' if descricao else ""
     return f"""<!doctype html>
@@ -96,11 +106,12 @@ def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=F
 </main>
 <footer class="site-foot">
 <div class="limite">
-<div class="foot-top">
-<a class="foot-brand" href="{base}" aria-label="Circuito do Vinil BR, página inicial">{vini("vini", 60)}<img class="logo" src="{base}estatico/img/logo-negativo.svg" width="223" height="26" alt="Circuito do Vinil BR"></a>
-<div class="foot-cols">{colunas}</div>
+<div class="foot-id">
+<a class="foot-brand" href="{base}" aria-label="Circuito do Vinil BR, página inicial">{vini("vini", 84)}<img class="logo" src="{base}estatico/img/logo-negativo.svg" width="223" height="26" alt="Circuito do Vinil BR"></a>
+<p class="foot-apresenta">{e(APRESENTACAO)}</p>
 </div>
-<div class="foot-base"><span>Circuito do Vinil BR · plataforma independente de jornalismo, serviço, mapa e dados</span><a href="https://www.instagram.com/circuitodovinil/" target="_blank" rel="noopener noreferrer">Instagram @circuitodovinil<span class="sr-only"> (abre em nova aba)</span></a></div>
+<nav class="foot-nav" aria-label="Rodapé">{colunas}</nav>
+<div class="foot-base"><span>© {ano} Circuito do Vinil BR</span></div>
 </div>
 </footer>
 <nav class="bottomnav" aria-label="Navegação principal no celular">{pilares}</nav>

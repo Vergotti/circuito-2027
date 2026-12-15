@@ -85,19 +85,30 @@ button{font:inherit;cursor:pointer}
 .sec-head .desc{flex:1 0 100%;margin:4px 0 0;color:var(--escuro);font-size:15.5px;line-height:1.55;max-width:78ch}
 
 /* Rodapé */
-.site-foot{margin-top:46px;background:var(--preto);color:var(--branco);padding:36px var(--margem) 30px}
-.foot-top{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-start}
-.foot-brand{display:flex;align-items:center;gap:12px;text-decoration:none}
-.foot-brand .vini{height:60px;width:auto}
-.foot-brand .logo{height:26px;width:auto}
-.foot-cols{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:28px;margin-left:auto}
-.foot-cols h2{font-family:var(--dados);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--azul);margin:0 0 10px;font-weight:700}
-.foot-cols ul{list-style:none;margin:0;padding:0}
-.foot-cols a{display:flex;align-items:center;color:var(--branco);min-height:44px;font-size:14.5px;text-decoration:none}
-.foot-cols a:hover{color:var(--vermelho);text-decoration:underline}
-.foot-base{border-top:1px solid rgba(255,255,255,.22);margin-top:28px;padding-top:8px;display:flex;gap:4px 16px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-family:var(--dados);font-size:11px;color:var(--azul);line-height:1.6}
-.foot-base a{color:var(--azul);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
-.foot-base a:hover{text-decoration:underline}
+/* Ajuste global do footer (revisão 1): três faixas sobre a grade de quatro colunas.
+   Identidade (marca nas colunas 1 e 2, apresentação a partir da coluna 3), navegação (quatro grupos), encerramento. */
+.site-foot{margin-top:46px;background:var(--preto);color:var(--branco);padding:0 var(--margem)}
+.foot-id,.foot-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:32px}
+.foot-id{align-items:end;padding:44px 0 34px;border-bottom:1px solid rgba(255,255,255,.22)}
+.foot-brand{grid-column:1/3;display:flex;align-items:flex-end;gap:16px;text-decoration:none;justify-self:start}
+.foot-brand .vini{height:clamp(72px,6.6vw,96px);width:auto}
+.foot-brand .logo{height:clamp(34px,3.3vw,48px);width:auto;margin-bottom:8px}
+.foot-apresenta{grid-column:3/5;margin:0 0 6px;font-family:var(--texto);font-weight:400;font-size:clamp(21px,1.75vw,26px);line-height:1.32;color:var(--branco);max-width:31ch}
+.foot-nav{padding:30px 0 26px}
+.foot-grupo h2{font-family:var(--dados);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--azul);margin:0 0 8px;font-weight:700}
+.foot-grupo ul{list-style:none;margin:0;padding:0}
+.foot-grupo a{display:inline-flex;align-items:center;gap:6px;color:var(--branco);min-height:36px;font-size:15px;line-height:1.3;text-decoration:none}
+.foot-grupo a:hover{color:var(--vermelho);text-decoration:underline;text-underline-offset:3px}
+.foot-grupo .ext{font-size:12px;color:var(--azul)}
+.foot-base{border-top:1px solid rgba(255,255,255,.22);padding:16px 0 22px;font-family:var(--dados);font-size:11.5px;letter-spacing:.06em;color:var(--azul);line-height:1.6}
+@media (max-width:980px){
+  .foot-id{grid-template-columns:1fr;row-gap:18px;padding:36px 0 28px}
+  .foot-brand,.foot-apresenta{grid-column:1/-1}
+  .foot-apresenta{max-width:34ch}
+}
+@media (max-width:760px){
+  .foot-nav{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;row-gap:22px;padding:26px 0 22px}
+}
 .bottomnav{display:none}
 
 /* Larguras intermediárias (no protótipo: consultas de contêiner; aqui, pela largura da tela) */
@@ -119,8 +130,15 @@ button{font:inherit;cursor:pointer}
   .block{padding:32px var(--margem) 8px}
   .sec-head h1,.sec-head h2{font-size:36px}
   .sec-head .idx{font-size:14px;vertical-align:6px;margin-right:10px}
-  .site-foot{padding:28px var(--margem) 22px}
-  .foot-cols{grid-template-columns:1fr 1fr;margin-left:0}
+  .foot-id{padding:28px 0 22px;row-gap:14px}
+  .foot-brand{gap:10px}
+  .foot-brand .vini{height:58px}
+  .foot-brand .logo{height:clamp(21px,6.6vw,26px);margin-bottom:4px}
+  .foot-apresenta{font-size:17px;line-height:1.4;max-width:30ch}
+  .foot-nav{row-gap:16px;padding:20px 0 16px}
+  .foot-grupo h2{margin-bottom:2px}
+  .foot-grupo a{min-height:44px;font-size:14.5px;padding:4px 0}
+  .foot-base{padding:14px 0 18px}
   /* Barra inferior fixa na tela, com espaço reservado no fim da página (decisão aprovada) */
   .bottomnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--branco);border-top:2px solid var(--preto);padding-bottom:env(safe-area-inset-bottom,0px)}
   .bottomnav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;padding:7px 2px;font-weight:900;font-size:11.5px;text-transform:uppercase;color:var(--preto);text-decoration:none;text-align:center}
