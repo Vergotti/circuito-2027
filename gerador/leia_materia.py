@@ -47,6 +47,7 @@ AVISOS = {
     "A07": "parte do conteúdo é montada por código; textos e listas devem estar no HTML",
     "A08": "link para um infográfico antigo, que não existe no site novo",
     "A09": "posição de destaque repetida",
+    "A10": "título ou linha fina sem margem lateral, encosta na borda da tela (usar ed-ampla, ed-intermediaria ou ed-leitura)",
 }
 
 PROIBIDOS = ["iframe", "frame", "object", "embed", "form", "base", "applet", "portal", "template"]
@@ -63,6 +64,23 @@ BASE_MATERIA = """.materia{display:block;font-family:"DM Sans",system-ui,sans-se
 :where(.materia img){height:auto}
 :where(.materia) :focus-visible{outline:3px solid #C83E3E;outline-offset:2px}
 """
+
+# Sistema editorial do Leia: regras permanentes de alinhamento, iguais em toda matéria. As medidas são do conteúdo, já
+# sem as margens, e a margem é a mesma do site. São classes opcionais: matéria com composição própria não muda. Valem
+# sobre o estilo da matéria (por isso .materia repetido), para que uma regra genérica dela não anule a margem.
+#   ed-leitura 700 px (texto corrido) | ed-intermediaria 960 px (gráficos médios) | ed-ampla 1360 px (título, linha fina,
+#   infográficos, legendas) | ed-tela-cheia (fotografia panorâmica e fundo colorido; o texto dentro usa uma das outras três)
+SISTEMA_EDITORIAL = """.materia{--ed-margem:40px;--ed-leitura:700px;--ed-intermediaria:960px;--ed-ampla:1360px}
+@media (max-width:680px){.materia{--ed-margem:18px}}
+.materia.materia .ed-leitura,.materia.materia .ed-intermediaria,.materia.materia .ed-ampla{box-sizing:border-box;max-width:none;margin-left:auto;margin-right:auto}
+.materia.materia .ed-leitura{width:min(var(--ed-leitura),calc(100% - 2*var(--ed-margem)))}
+.materia.materia .ed-intermediaria{width:min(var(--ed-intermediaria),calc(100% - 2*var(--ed-margem)))}
+.materia.materia .ed-ampla{width:min(var(--ed-ampla),calc(100% - 2*var(--ed-margem)))}
+.materia.materia .ed-tela-cheia{box-sizing:border-box;width:100%;max-width:none;margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+.materia.materia img.ed-tela-cheia,.materia.materia .ed-tela-cheia>img{display:block;width:100%;max-width:none}
+"""
+MARGEM_MINIMA = 12  # px, abaixo disso o título conta como encostado na borda
+LIMITE_IMEDIATAS = 12  # imagens pedidas junto com a página; só o que passa disso espera a rolagem
 
 
 # ---------- estilos ----------
@@ -116,7 +134,91 @@ def _na_materia(s):
 
 
 def isolar_materia(css):
-    return BASE_MATERIA + _reescrever(css, _na_materia, fontes=False)
+    return BASE_MATERIA + SISTEMA_EDITORIAL + _reescrever(css, _na_materia, fontes=False)
+
+
+# ---------- conferência da margem do título ----------
+def _regras_na_largura(css, largura):
+    """Regras que valem numa largura de tela, na ordem do arquivo: [(seletor, peso, {propriedade: valor})]."""
+    import tinycss2
+    saida = []
+
+    def ler(regras):
+        for regra in regras:
+            if regra.type == "at-rule" and regra.lower_at_keyword == "media" and regra.content is not None:
+                cond = tinycss2.serialize(regra.prelude).lower()
+                limites = re.findall(r"\(\s*(min|max)-width\s*:\s*([\d.]+)px\s*\)", cond)
+                if limites and "print" not in cond and all(largura >= float(v) if t == "min" else largura <= float(v) for t, v in limites):
+                    ler(tinycss2.parse_rule_list(regra.content, skip_comments=True, skip_whitespace=True))
+            elif regra.type == "qualified-rule":
+                decl = {}
+                for d in tinycss2.parse_declaration_list(regra.content, skip_comments=True, skip_whitespace=True):
+                    if d.type == "declaration":
+                        v = tinycss2.serialize(d.value).strip()
+                        lados = re.findall(r"(?:[^\s()]|\([^()]*(?:\([^()]*\)[^()]*)*\))+", v)
+                        nome = d.name if d.name.startswith("--") else d.lower_name
+                        if nome in ("padding", "margin") and lados:
+                            nome, v = nome + "-left", lados[{1: 0, 2: 1, 3: 1}.get(len(lados), -1)]
+                        elif nome in ("padding-inline", "margin-inline", "padding-inline-start", "margin-inline-start") and lados:
+                            nome, v = nome.split("-")[0] + "-left", lados[0]
+                        decl[nome] = (v, d.important)
+                for s in _separar(tinycss2.serialize(regra.prelude)):
+                    limpo = re.sub(r":where\([^)]*\)", "", s)
+                    peso = (limpo.count("#"), len(re.findall(r"\.[\w-]|\[|(?<!:):(?!:)", limpo)), len(re.findall(r"(?:^|[\s>+~])[a-zA-Z]", limpo)))
+                    saida.append((s, peso, decl))
+    ler(tinycss2.parse_stylesheet(css, skip_comments=True, skip_whitespace=True))
+    return saida
+
+
+def titulo_na_borda(art, css):
+    """Verdadeiro quando o título ou a linha fina ficam sem margem lateral no computador ou no celular. Na dúvida, não acusa."""
+    import soupsieve
+    titulo = art.find("h1")
+    if not titulo:
+        return False
+    alvos = [titulo, *art.select('[class*="linha-fina"]')[:1]]
+    for largura in (1280, 390):
+        regras = _regras_na_largura(css, largura)
+
+        def valor(el, prop, padrao="0"):
+            melhor, chave = padrao, None
+            for i, (s, peso, decl) in enumerate(regras):
+                if prop in decl:
+                    try:
+                        vale = soupsieve.match(s, el)
+                    except Exception:
+                        continue
+                    k = (decl[prop][1], peso, i)
+                    if vale and (chave is None or k >= chave):
+                        melhor, chave = decl[prop][0], k
+            for _ in range(4):
+                m = re.search(r"var\(\s*(--[\w-]+)\s*(?:,[^()]*)?\)", melhor)
+                if not m:
+                    break
+                melhor = melhor.replace(m.group(0), valor(art, m.group(1), "?"))
+            return melhor.lower()
+
+        for alvo in alvos:
+            soma, certo = 0.0, False
+            for el in [alvo, *alvo.parents]:
+                if getattr(el, "name", None) in (None, "[document]"):
+                    break
+                if "padding" in (el.get("style") or "") or "margin" in (el.get("style") or ""):
+                    certo = True
+                for prop in ("padding-left", "margin-left"):
+                    v = valor(el, prop)
+                    if v == "auto":
+                        w, mw = valor(el, "width", "auto"), valor(el, "max-width", "none")
+                        certo |= "(" in w or "%" in w or "(" in mw or any(x.endswith("px") and float(x[:-2]) <= largura - 2 * MARGEM_MINIMA for x in (w, mw) if re.fullmatch(r"[\d.]+px", x))
+                    elif re.fullmatch(r"-?[\d.]+(px)?", v):
+                        soma += float(v.replace("px", ""))
+                    else:
+                        certo = True
+                if el is art:
+                    break
+            if not certo and soma < MARGEM_MINIMA:
+                return True
+    return False
 
 
 FORA = ":where(:not(.materia,.materia *))"
@@ -300,7 +402,7 @@ def preparar(html, base, endereco, ids_site=(), locais=None, proibidos=()):
             return f'url("{endereco}{r["src"]}")'
         return URL_CSS.sub(troca, css)
 
-    primeira = True
+    n_imagens = 0
     for x in [art, *art.find_all(True)]:
         for a in list(x.attrs):
             if a.lower().startswith("on"):
@@ -318,7 +420,7 @@ def preparar(html, base, endereco, ids_site=(), locais=None, proibidos=()):
                 erros.add(erro)
                 continue
             x["src"] = endereco + r["src"]
-            for a in ("srcset", "sizes", "loading"):
+            for a in ("srcset", "sizes", "loading", "fetchpriority"):
                 if a in x.attrs:
                     del x[a]
             if len(r["conjunto"]) > 1:
@@ -327,9 +429,11 @@ def preparar(html, base, endereco, ids_site=(), locais=None, proibidos=()):
             if r["w"]:
                 x["width"], x["height"] = str(r["w"]), str(r["h"])
             x["decoding"] = "async"
-            if not primeira:
+            # Carregamento adiado deixava blocos vazios para quem rola depressa: só vale depois de muitas imagens.
+            n_imagens += 1
+            x["fetchpriority"] = "high" if n_imagens == 1 else "low"
+            if n_imagens > LIMITE_IMEDIATAS:
                 x["loading"] = "lazy"
-            primeira = False
         elif x.name == "image" or x.name == "use" or x.name == "feImage":
             for a in ("href", "xlink:href"):
                 v = x.get(a)
@@ -365,6 +469,8 @@ def preparar(html, base, endereco, ids_site=(), locais=None, proibidos=()):
         avisos.add("A03")
         css = re.sub(r"@font-face\s*\{[^}]*\}", "", css, flags=re.I)
     css = isolar_materia(css_com_imagens(css))
+    if titulo_na_borda(art, css):
+        avisos.add("A10")
     js = "\n".join(c for c in codigos if c.strip())
     if CODIGO_PROIBIDO.search(js) or "</script" in js.lower():
         erros.add("M05")
