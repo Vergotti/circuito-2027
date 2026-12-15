@@ -116,6 +116,14 @@
         o.autoPanPaddingTopLeft = [52, 12]; o.autoPanPaddingBottomRight = [12, 30];
         return o;
       }
+      var legendaSobre = (!explore && modo === "completo") ? el.querySelector(".mapa-legenda-sobre") : null;
+      if (legendaSobre) {
+        var Ctl = L.Control.extend({ options: { position: "bottomleft" }, onAdd: function () { L.DomEvent.disableClickPropagation(legendaSobre); return legendaSobre; } });
+        new Ctl().addTo(mapa);
+        /* com uma janela aberta, a legenda sai da frente para não cobrir o conteúdo da janela */
+        mapa.on("popupopen", function () { legendaSobre.style.visibility = "hidden"; });
+        mapa.on("popupclose", function () { legendaSobre.style.visibility = ""; });
+      }
       var camadaCirculos = L.layerGroup().addTo(mapa), camadaPontos = L.layerGroup().addTo(mapa), marcaVoce = null;
 
       if (estado.cidade && !MUN[estado.cidade]) estado.cidade = null;  /* município sem registros no mapa */
@@ -205,6 +213,7 @@
           p._grupo = g; camadaPontos.addLayer(p); estado.pontos.push(p);
         });
         listar();
+        if (legendaSobre) legendaVista(porCoord, porMun);
         if (comEndereco) avisar(regs, porCoord, porMun);
       }
 
@@ -220,13 +229,6 @@
         if (idInicial && avisos === 0) p.set("id", idInicial);  /* registro em foco: só na primeira vista */
         avisos++;
         try { history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p.toString() : "")); } catch (x) {}
-        /* Legenda dinâmica (revisão 1 da 4.3): só os símbolos presentes na vista */
-        var temLoja = false, temBar = false;
-        Object.keys(porCoord).forEach(function (ch) { if (porCoord[ch].every(function (r) { return r.c === "bares"; })) temBar = true; else temLoja = true; });
-        var temMun = Object.keys(porMun).length > 0;
-        [[".lg-loja", temLoja], [".lg-bar", temBar], [".lg-mun", temMun]].forEach(function (x) { var i = el.querySelector(".mapa-legenda " + x[0]); if (i) i.parentNode.hidden = !x[1]; });
-        var nota = el.querySelector(".mapa-legenda .nota"); if (nota) nota.hidden = !temMun;
-        var leg = el.querySelector(".mapa-legenda"); if (leg) leg.hidden = !(temLoja || temBar || temMun);
         var munVista = {}; regs.forEach(function (r) { munVista[r.m] = 1; });
         el.dispatchEvent(new CustomEvent("circuito-mapa", { detail: {
           municipios: Object.keys(munVista).length, registros: regs.length, pontos: Object.keys(porCoord).length, emPontos: em, circulos: Object.keys(porMun).length,
@@ -234,6 +236,16 @@
           perto: !!estado.perto } }));
         if (aviso && !regs.length) { aviso.textContent = ativas.length ? "Nenhum registro nesta vista. Veja o Brasil todo ou ative outra categoria." : "Nenhum registro nesta vista. Ative ao menos uma categoria nos filtros do mapa."; aviso.hidden = false; }
         else if (aviso && aviso.textContent.indexOf("Nenhum registro") === 0) aviso.hidden = true;
+      }
+      /* Legenda compacta dentro do mapa, no canto inferior esquerdo (revisão 4 da 4.4), com só os símbolos presentes
+         na vista. Ponto que reúne loja e bar no mesmo endereço é desenhado como loja; loja ou bar sem coordenadas
+         entra no círculo do município, como as demais categorias. */
+      function legendaVista(porCoord, porMun) {
+        var temLoja = false, temBar = false;
+        Object.keys(porCoord).forEach(function (ch) { if (porCoord[ch].every(function (r) { return r.c === "bares"; })) temBar = true; else temLoja = true; });
+        var temMun = Object.keys(porMun).length > 0;
+        [[".lg-loja", temLoja], [".lg-bar", temBar], [".lg-mun", temMun]].forEach(function (x) { var i = legendaSobre.querySelector(x[0]); if (i) i.parentNode.hidden = !x[1]; });
+        legendaSobre.hidden = !(temLoja || temBar || temMun);
       }
       function salva() { try { var cc = JSON.parse(localStorage.getItem("circuito-cidade") || "null"); return !!(cc && cc.ibge); } catch (x) { return false; } }
       function enquadrarCidade() {

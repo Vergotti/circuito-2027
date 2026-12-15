@@ -269,7 +269,7 @@ def bloco_mapa(modo="completo", categorias=None, titulo="Mapa do Circuito"):
         sub = '<div class="mapa-subfiltros" role="group" aria-label="Classificação dos bares de escuta" data-subfiltros></div>' if cat == "bares" else ""
         return (f'<div class="mapa" data-mapa="explore" data-categorias="{cat}" role="region" aria-label="{e(titulo)}">{sub}'
                 f'<div class="mapa-corpo"><div class="mapa-area"></div>{lista}<p class="mapa-aviso" role="status" hidden></p></div>'
-                f'<div class="mapa-legenda">{leg}<span class="nota">O círculo mostra a localização de referência pelo município e não indica endereço de atendimento presencial.</span></div></div>')
+                f'<div class="mapa-legenda">{leg}</div></div>')
     if modo == "explore":  # Explore v1.1: legenda de feiras; pontos exatos só com coordenadas confiáveis
         return (f'<div class="mapa" data-mapa="explore" data-categorias="feiras" role="region" aria-label="{e(titulo)}">'
                 f'<div class="mapa-corpo"><div class="mapa-area"></div>{lista}<p class="mapa-aviso" role="status" hidden></p></div>'
@@ -278,11 +278,8 @@ def bloco_mapa(modo="completo", categorias=None, titulo="Mapa do Circuito"):
                 '<span class="nota">Sem coordenadas confiáveis, a feira é representada pelo município.</span></div></div>')
     if modo == "homepage":  # revisão 3 da 4.4: legenda compacta dentro do mapa, sem a nota e sem faixa inferior
         return (f'<div class="mapa mapa-home" data-mapa="homepage" data-categorias="{",".join(cats)}" role="region" aria-label="{e(titulo)}">'
-                '<div class="mapa-corpo"><div class="mapa-area"></div><p class="mapa-aviso" role="status" hidden></p>'
-                '<div class="mapa-legenda mapa-legenda-sobre" aria-label="Legenda do mapa"><span><i class="lg-loja"></i>Loja física: endereço exato</span>'
-                '<span><i class="lg-bar"></i>Bar de escuta: endereço exato</span><span><i class="lg-mun"></i>Círculo numerado: registros no município, sem endereço exato</span></div></div></div>')
+                '<div class="mapa-corpo"><div class="mapa-area"></div><p class="mapa-aviso" role="status" hidden></p></div></div>')
     return (f'<div class="mapa" data-mapa="{modo}" data-categorias="{",".join(cats)}" role="region" aria-label="{e(titulo)}">{filtros}'
             f'<div class="mapa-corpo"><div class="mapa-area"></div>{lista}<p class="mapa-aviso" role="status" hidden></p></div>'
-            '<div class="mapa-legenda"><span><i class="lg-loja"></i>Loja física: endereço exato</span><span><i class="lg-bar"></i>Bar de escuta: endereço exato</span>'
-            '<span><i class="lg-mun"></i>Círculo numerado: registros no município, sem endereço exato</span>'
-            '<span class="nota">O círculo mostra a localização de referência pelo município e não indica endereço de atendimento presencial.</span></div></div>')
+            '<div class="mapa-legenda mapa-legenda-sobre" aria-label="Legenda do mapa"><span><i class="lg-loja"></i>Loja física</span><span><i class="lg-bar"></i>Bar de escuta</span>'
+            '<span><i class="lg-mun"></i>Registros por município</span></div></div>')

@@ -75,7 +75,6 @@ def gerar(dados, registros, hoje, saida, gravar):
 <p class="mapa-share-aviso" role="status" data-compartilhar-aviso hidden></p>
 </div>
 {bloco}
-<p class="mapa-rodape-nota">Selecione um ponto ou círculo no mapa para consultar os registros e acessar suas fichas. A cidade escolhida no cabeçalho filtra só esta vista e não muda sua cidade salva.</p>
 </section>"""
     gravar("mapa/index.html", corpo, titulo="Mapa do Circuito · Circuito do Vinil BR", descricao=textos.texto("mapa"),
            ativo="conheca", js_extra=["mapa-pagina.js"])
