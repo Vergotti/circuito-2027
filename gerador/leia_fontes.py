@@ -1,11 +1,11 @@
-"""Fontes privadas do Leia (operação 5.1): planilha editorial e pasta de matérias no Google Drive.
+"""Fontes privadas do Leia (operações 5.1 e 5.2): planilha editorial e pasta de matérias no Google Drive.
 
 As duas são lidas pela mesma conta de serviço da planilha-mãe, só como leitora.
 Regras fixas:
 - lista explícita de campos autorizados (CAMPOS); coluna nova fica fora até ser aprovada;
 - as mensagens citam só código, linha e campo; nunca título, slug, nome de arquivo ou identificador;
 - conteúdo de matéria só é baixado quando o status da linha é Publicado (a partir da operação 5.2).
-Este módulo ainda não é usado por gerar.py: nesta operação, serve só ao teste de acesso (testar_leia.py).
+Usado pelo teste de acesso (testar_leia.py) e, desde a operação 5.2, pela página da matéria (leia_paginas.py).
 """
 import datetime
 import json
@@ -223,3 +223,67 @@ def valores_privados(linhas, materias):
     livres = set(SECOES) | set(STATUS) | {""}
     v = {r[c] for r in linhas for c in CAMPOS} | set(materias)
     return {x for x in v if len(x) >= 6 and x not in livres and not data_iso(x)}
+
+
+# ---------- operação 5.2: as duas origens, com a mesma forma de uso ----------
+PASTA_IMAGENS = "imagens"
+
+
+class FonteDrive:
+    """Planilha editorial e pasta do Drive, pela conta de serviço (no GitHub Actions)."""
+
+    def __init__(self, planilha, pasta, sessao=None):
+        self.sessao = sessao or abrir_sessao()
+        self.linhas, _ = ler_cadastro(self.sessao, planilha)
+        self.materias, _, self.repetidas = listar_materias(self.sessao, pasta)
+
+    def conteudo(self, arquivo):
+        return baixar(self.sessao, arquivo["id"])
+
+    def imagens(self, slug):
+        sub = [a for a in self.materias[slug] if a["name"] == PASTA_IMAGENS and a.get("mimeType") == TIPO_PASTA]
+        itens = listar(self.sessao, sub[0]["id"]) if sub else []
+        return {a["name"]: (lambda a=a: self.conteudo(a)) for a in itens if a.get("mimeType") != TIPO_PASTA}
+
+
+class FonteLocal:
+    """Pasta do computador com a planilha em .xlsx e a pasta Leia (só para testes fora do GitHub)."""
+
+    def __init__(self, raiz):
+        import openpyxl
+        xlsx = sorted(f for f in os.listdir(raiz) if f.endswith(".xlsx"))[0]
+        linhas = list(openpyxl.load_workbook(os.path.join(raiz, xlsx), data_only=True)[ABA].iter_rows(values_only=True))
+        cab = [str(c or "").strip() for c in linhas[0]]
+        texto = lambda v: "" if v is None else v.date().isoformat() if hasattr(v, "date") else str(v).strip()
+        self.linhas = []
+        for n, l in enumerate(linhas[1:], start=2):
+            reg = {c: texto(l[cab.index(c)]) for c in CAMPOS}
+            if any(reg.values()):
+                self.linhas.append({"_linha": n, **reg})
+        self.materias, self.repetidas = {}, 0
+        base = os.path.join(raiz, "Leia")
+        for slug in sorted(os.listdir(base)):
+            p = os.path.join(base, slug)
+            if os.path.isdir(p) and not slug.startswith("_"):
+                self.materias[slug] = [{"name": f, "caminho": os.path.join(p, f)} for f in sorted(os.listdir(p))]
+
+    def conteudo(self, arquivo):
+        with open(arquivo["caminho"], "rb") as f:
+            return f.read()
+
+    def imagens(self, slug):
+        sub = [a["caminho"] for a in self.materias[slug] if a["name"] == PASTA_IMAGENS]
+        nomes = os.listdir(sub[0]) if sub else []
+        return {n: (lambda n=n: self.conteudo({"caminho": os.path.join(sub[0], n)})) for n in nomes}
+
+
+def abrir_fonte(local=None):
+    """Fonte configurada, ou None quando os Secrets do Leia não existem."""
+    if local:
+        return FonteLocal(local)
+    planilha, pasta = identificador(os.environ.get("EDITORIAL_SHEET_ID")), identificador(os.environ.get("LEIA_FOLDER_ID"))
+    if not os.environ.get("EDITORIAL_SHEET_ID") and not os.environ.get("LEIA_FOLDER_ID"):
+        return None
+    if not planilha or not pasta:
+        raise ErroFonte("Secret do Leia ausente ou fora do formato (EDITORIAL_SHEET_ID e LEIA_FOLDER_ID)")
+    return FonteDrive(planilha, pasta)

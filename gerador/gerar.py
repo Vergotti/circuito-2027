@@ -193,6 +193,7 @@ def conteudo_mapa():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--xlsx", help="ler de um arquivo .xlsx local em vez da planilha-mãe")
+    ap.add_argument("--leia", help="pasta local com a planilha editorial (.xlsx) e a pasta Leia, para testes")
     args = ap.parse_args()
 
     base_path = os.environ.get("BASE_PATH", "/")
@@ -537,6 +538,19 @@ def main():
                     + f"\nFim de semana: {cont_h['fds']}, {cont_h['no_fds']} feiras. Feiras na home: {cont_h['destaques']} ({'seleção editorial' if cont_h['editorial'] else 'próximas feiras'}). "
                     f"Lojas em destaque: {', '.join(n + ' (' + u + ')' for n, u in cont_h['lojas'])}.\n\n"
                     f"Ranking de lojas físicas: {rk(cont_h['rk_lojas'])}. Ranking de feiras realizadas: {rk(cont_h['rk_feiras'])}.\n\n")
+    # Operação 5.2: página individual das matérias do Leia. Erro no Leia nunca impede a publicação do restante do site.
+    import leia_paginas
+    site_publicado = (site_url or "https://circuitodovinil.com.br/").rstrip("/") + "/"
+    textos_mae = [v for lista in registros.values() for r in lista for k, v in r.items() if isinstance(v, str) and len(v) >= 20]
+    leia = leia_paginas.gerar(base_path, saida, site_publicado, anterior, RAIZ, log, local=args.leia, proibidos=protegidos,
+                              textos_planilha=textos_mae, prova=os.environ.get("LEIA_PROVA", "") == "sim")
+    resumo["leia"] = {"enderecos": leia["enderecos"]}
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"leia_retidas={leia['retidas']}\n")
+    if resumo_md_f and leia["resumo_md"]:
+        with open(resumo_md_f, "a", encoding="utf-8") as f:
+            f.write(leia["resumo_md"])
     with open(os.path.join(saida, "dados", "resumo.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in resumo.items() if k != "gerado_em_texto"}, f, ensure_ascii=False, indent=1)
     if not teste:
@@ -554,6 +568,11 @@ def main():
     log("5. Varredura de segurança dos artefatos (site, registro da execução e resumo)")
     extras = [LOG_ARQUIVO, resumo_md] + [p for p in os.environ.get("VARRER_TAMBEM", "").split(os.pathsep) if p]
     conferidos, problemas = varrer([saida] + extras, protegidos, os.environ.get("SHEET_ID", ""))
+    import leia_fontes
+    for segredo in (leia_fontes.identificador(os.environ.get(k)) for k in ("EDITORIAL_SHEET_ID", "LEIA_FOLDER_ID")):
+        if segredo:
+            leia["privados"].add(segredo)
+    problemas += [(nome, "texto de rascunho ou identificador do Leia") for nome in leia_paginas.procurar_rascunhos([saida] + extras, leia["privados"])]
     if problemas:
         log(f"   BLOQUEADO: {len(problemas)} problema(s) em {conferidos} arquivo(s) conferido(s).")
         for caminho, tipo in problemas:
