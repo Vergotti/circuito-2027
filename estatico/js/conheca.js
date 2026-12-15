@@ -145,6 +145,15 @@
       var n = dados.registros.filter(function (r) { return r.t === b.getAttribute("data-classe"); }).length;
       b.querySelector(".act").textContent = ativo ? "Filtro ativo, toque para limpar" : "Filtrar · " + n + (n === 1 ? " registro" : " registros");
     });
+    /* Mesma classificação na linha de filtros do mapa da seção Bares de Escuta */
+    var sub = sec.querySelector("[data-subfiltros]");
+    if (sub && el.cartoes.length) {
+      var tipos = [].map.call(el.cartoes, function (b) { return b.getAttribute("data-classe"); });
+      sub.innerHTML = [""].concat(tipos).map(function (t) {
+        var n = dados.registros.filter(function (r) { return !t || r.t === t; }).length;
+        return '<button type="button" class="m-sub" data-subfiltro="' + esc(t) + '" aria-pressed="' + (estado.classe === t) + '">' + esc(t || "Todos os bares") + '<span class="n">' + n + "</span></button>";
+      }).join("");
+    }
     if (el.perto) el.perto.setAttribute("aria-pressed", String(!!perto));
     el.modos.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-modo") === estado.modo)); });
     var emMapa = estado.modo === "mapa";
@@ -199,6 +208,8 @@
     if (ev.target.closest("[data-perto-aplicar]")) { var k = el.ref.value, m = dados.municipios[k]; if (m) ativarPerto(m[2], m[3], m[0] + ", " + m[1], k); return; }
     if (ev.target.closest("[data-perto-cancelar]")) { el.painel.hidden = true; return; }
     if (ev.target.closest("[data-vazio] a.btn")) { ev.preventDefault(); limpar(); return; }
+    var subf = ev.target.closest("[data-subfiltro]");
+    if (subf) { estado.classe = subf.getAttribute("data-subfiltro"); aplicar(false); return; }
     var card = ev.target.closest("[data-classe]");
     if (card) { var v = card.getAttribute("data-classe"); estado.classe = estado.classe === v ? "" : v; aplicar(false); return; }
     var alvo = ev.target.closest("[data-remover],[data-limpar],[data-carregar]");

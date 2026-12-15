@@ -54,7 +54,11 @@
     var cats = (el.getAttribute("data-categorias") || "lojas,bares,online,organizadores,leiloes,fabricantes,feiras").split(",");
     var ativos = {}; cats.forEach(function (c) { ativos[c] = true; });
     var areaMapa = el.querySelector(".mapa-area"), lista = el.querySelector(".mapa-lista"), aviso = el.querySelector(".mapa-aviso");
-    var estado = { pontos: [], circulos: [], perto: null, sel: null, cidade: null };
+    var estado = { pontos: [], circulos: [], perto: null, sel: null, cidade: null, classe: "" };
+    /* Classificação dos bares de escuta (recuperada do Circuito atual): ordem dos rótulos editoriais existentes;
+       os valores e as contagens vêm da base */
+    var ORDEM_CLASSES = ["Listening Bar", "Hi-Fi Bar/Café", "Vinyl Spot"];
+    var subfiltros = el.querySelector("[data-subfiltros]");
 
     /* Página /mapa/ (operação 4.3, atributo data-endereco): a vista vem do endereço (camadas e cidade), para o
        compartilhamento com os filtros. Sem filtros no endereço, a cidade do cabeçalho entra como filtro só desta
@@ -67,6 +71,7 @@
         var bruto = pe.get("camadas"), pedidas = bruto.split(",").filter(function (c) { return cats.indexOf(c) > -1; });
         if (pedidas.length || bruto === "") cats.forEach(function (c) { ativos[c] = pedidas.indexOf(c) > -1; });
       }
+      if (pe.get("classe")) estado.classe = pe.get("classe");
       if (/^\d{7}$/.test(pe.get("cidade") || "")) estado.cidade = pe.get("cidade");
       /* cidade=brasil: vista nacional pedida no endereço; a cidade salva de quem abre o link não entra */
       else if (!pe.has("camadas") && !pe.has("cidade") && !pe.has("id")) {
@@ -114,9 +119,30 @@
       var camadaCirculos = L.layerGroup().addTo(mapa), camadaPontos = L.layerGroup().addTo(mapa), marcaVoce = null;
 
       if (estado.cidade && !MUN[estado.cidade]) estado.cidade = null;  /* município sem registros no mapa */
+      var classes = [];
+      dados.registros.forEach(function (r) { if (r.c === "bares" && r.t && classes.indexOf(r.t) < 0) classes.push(r.t); });
+      classes.sort(function (a, b) { var x = ORDEM_CLASSES.indexOf(a), y = ORDEM_CLASSES.indexOf(b); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y) || a.localeCompare(b, "pt-BR"); });
+      if (estado.classe && classes.indexOf(estado.classe) < 0) estado.classe = "";
       function selecionados() {
-        return explore ? el._fonte() : dados.registros.filter(function (r) { return ativos[r.c] && (!estado.cidade || String(r.m) === estado.cidade); });
+        return explore ? el._fonte() : dados.registros.filter(function (r) {
+          return ativos[r.c] && (!estado.cidade || String(r.m) === estado.cidade) && (r.c !== "bares" || !estado.classe || r.t === estado.classe);
+        });
       }
+      /* Segunda linha de filtros: só com Bares de escuta selecionado (mapa completo); contadores da vista atual */
+      function subfiltrosDesenhar() {
+        if (!subfiltros || explore) return;
+        subfiltros.hidden = !ativos.bares;
+        if (!ativos.bares) return;
+        var base = dados.registros.filter(function (r) { return r.c === "bares" && (!estado.cidade || String(r.m) === estado.cidade); });
+        var conta = function (t) { return base.filter(function (r) { return !t || r.t === t; }).length; };
+        subfiltros.innerHTML = [""].concat(classes).map(function (t) {
+          return '<button type="button" class="m-sub" data-subfiltro="' + esc(t) + '" aria-pressed="' + (estado.classe === t) + '">' + esc(t || "Todos os bares") + '<span class="n">' + conta(t) + "</span></button>";
+        }).join("");
+      }
+      if (subfiltros && !explore) subfiltros.addEventListener("click", function (ev) {
+        var b = ev.target.closest("[data-subfiltro]"); if (!b) return;
+        estado.classe = b.getAttribute("data-subfiltro"); mapa.closePopup(); desenhar();
+      });
       function linhaItem(r, comEndereco) {
         var tag = r.t ? '<span class="m-tag">' + esc(r.t) + "</span>" : "";
         var links = '<a class="m-ficha" href="' + RAIZ + r.u + '">Ver ficha</a>' + (r.i ? '<a href="' + esc(r.i) + '" target="_blank" rel="noopener noreferrer">INSTAGRAM<span class="sr-only"> (abre em nova aba)</span></a>' : "") + (r.s ? '<a href="' + esc(r.s) + '" target="_blank" rel="noopener noreferrer">SITE<span class="sr-only"> (abre em nova aba)</span></a>' : "");
@@ -153,6 +179,7 @@
       }
 
       function desenhar() {
+        subfiltrosDesenhar();
         camadaCirculos.clearLayers(); camadaPontos.clearLayers(); estado.pontos = []; estado.circulos = [];
         var regs = selecionados(), porCoord = {}, porMun = {};
         regs.forEach(function (r) {
@@ -188,7 +215,8 @@
         var p = new URLSearchParams();
         if (ativas.length < cats.length) p.set("camadas", ativas.join(","));
         if (estado.cidade) p.set("cidade", estado.cidade);
-        else if (salva()) p.set("cidade", "brasil");  /* vista nacional de quem tem cidade salva: o endereço registra o Brasil todo */
+        else if (salva()) p.set("cidade", "brasil");
+        if (estado.classe && ativos.bares) p.set("classe", estado.classe);  /* vista nacional de quem tem cidade salva: o endereço registra o Brasil todo */
         if (idInicial && avisos === 0) p.set("id", idInicial);  /* registro em foco: só na primeira vista */
         avisos++;
         try { history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p.toString() : "")); } catch (x) {}
@@ -251,7 +279,7 @@
             return;
           }
           lista.innerHTML = '<div class="mapa-lista-cab">Perto de mim · pontos exatos, do mais próximo ao mais distante</div>' + itens.map(function (x, i) {
-            return x.p._grupo.map(function (r) { return '<button type="button" class="m-li" data-i="' + i + '"><b>' + esc(r.n) + '</b><span>' + esc(MUN[r.m][0]) + " · " + esc(MUN[r.m][1]) + '</span><em>' + fmtKm(x.d) + "</em></button>"; }).join("");
+            return x.p._grupo.map(function (r) { return '<button type="button" class="m-li" data-i="' + i + '"><b>' + esc(r.n) + '</b><span>' + (r.t ? esc(r.t) + " · " : "") + esc(MUN[r.m][0]) + " · " + esc(MUN[r.m][1]) + '</span><em>' + fmtKm(x.d) + "</em></button>"; }).join("");
           }).join("");
           lista.querySelectorAll(".m-li").forEach(function (b) { b.addEventListener("click", function () { var p = itens[+b.getAttribute("data-i")].p; mapa.setView(p.getLatLng(), 15); p.openPopup(); }); });
           return;
@@ -280,6 +308,7 @@
         b.addEventListener("click", function () {
           var c = b.getAttribute("data-filtro");
           ativos[c] = !ativos[c]; b.setAttribute("aria-pressed", String(!!ativos[c]));
+          if (c === "bares" && !ativos.bares) estado.classe = "";  /* ao desligar os bares, a classificação volta a Todos os bares */
           mapa.closePopup(); desenhar();
         });
       });

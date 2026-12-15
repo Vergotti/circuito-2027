@@ -254,7 +254,8 @@ def bloco_mapa(modo="completo", categorias=None, titulo="Mapa do Circuito"):
     if modo == "completo":
         filtros = ('<div class="mapa-barra" role="group" aria-label="Categorias no mapa"><span class="rot">Mostrar</span>'
                    + "".join(f'<button type="button" class="m-filtro" data-filtro="{c}" aria-pressed="true">{rot[c]}</button>' for c in cats)
-                   + '<button type="button" class="m-perto" data-perto>◎ Perto de mim</button></div>')
+                   + '<button type="button" class="m-perto" data-perto>◎ Perto de mim</button></div>'
+                   + ('<div class="mapa-subfiltros" role="group" aria-label="Classificação dos bares de escuta" data-subfiltros hidden></div>' if "bares" in cats else ""))
     lista = '<div class="mapa-lista" aria-live="polite"></div>' if modo in ("completo", "explore", "conheca") else ""
     if modo == "conheca":  # Conheça v1.6: mesma vista de pontos exatos e círculos, legenda da categoria
         cat = cats[0]
@@ -264,7 +265,8 @@ def bloco_mapa(modo="completo", categorias=None, titulo="Mapa do Circuito"):
         if cat == "bares":
             leg += '<span><i class="lg-bar"></i>Bar de escuta: endereço exato</span>'
         leg += '<span><i class="lg-mun"></i>Círculo numerado: registros no município, sem endereço exato</span>'
-        return (f'<div class="mapa" data-mapa="explore" data-categorias="{cat}" role="region" aria-label="{e(titulo)}">'
+        sub = '<div class="mapa-subfiltros" role="group" aria-label="Classificação dos bares de escuta" data-subfiltros></div>' if cat == "bares" else ""
+        return (f'<div class="mapa" data-mapa="explore" data-categorias="{cat}" role="region" aria-label="{e(titulo)}">{sub}'
                 f'<div class="mapa-corpo"><div class="mapa-area"></div>{lista}<p class="mapa-aviso" role="status" hidden></p></div>'
                 f'<div class="mapa-legenda">{leg}<span class="nota">O círculo mostra a localização de referência pelo município e não indica endereço de atendimento presencial.</span></div></div>')
     if modo == "explore":  # Explore v1.1: legenda de feiras; pontos exatos só com coordenadas confiáveis

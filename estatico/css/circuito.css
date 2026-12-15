@@ -817,3 +817,12 @@ div.row .meta{line-height:1.45;margin-top:2px}
 .destaque-card .count-lojas .linha{display:block;font-family:var(--dados);font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--escuro);line-height:1.6}
 @media (max-width:680px){.destaque-card .count-lojas b{font-size:54px}.destaque-card .count-lojas b span{font-size:26px}}
 
+/* Classificação dos bares de escuta no módulo cartográfico (segunda linha de filtros) */
+.mapa-subfiltros{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 12px 10px;border-bottom:1px solid #2a2a2a;background:#151515}
+.mapa-subfiltros[hidden]{display:none}
+.m-sub{min-height:40px;padding:6px 12px;background:#1f1f1f;border:1px solid #3a3a3a;color:#ddd;font-family:var(--dados);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.m-sub .n{color:#999}
+.m-sub[aria-pressed="true"]{background:#F2F2EE;border-color:#F2F2EE;color:var(--preto)}
+.m-sub[aria-pressed="true"] .n{color:#555}
+@media (max-width:680px){.m-sub{min-height:44px}}
+
