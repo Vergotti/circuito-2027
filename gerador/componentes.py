@@ -86,6 +86,21 @@ def selo_data(r):
     return f'<span class="date-badge"><b>{d.day:02d}</b><span>{MESES[d.month - 1]}</span><span>{SEMANA[d.weekday()]}</span></span>'
 
 
+SECOES = {"explore": ("01", "Explore"), "conheca": ("02", "Conheça"), "leia": ("03", "Leia"), "monitor": ("04", "Monitor"),
+           "participe": ("05", "Participe")}
+
+
+def cabecalho_secao(base, secao):
+    """Cabeçalho único das páginas de abertura das cinco seções (revisão 1 da 4.4): trilha, número em vermelho em corpo
+    pequeno, nome da seção, texto institucional (textos.py) à direita e fio preto abaixo. Páginas internas e fichas
+    mantêm os cabeçalhos próprios."""
+    import textos
+    num, nome = SECOES[secao]
+    return (trilha(base, [("Início", ""), (nome, None)])
+            + f'<div class="page-head page-head-secao"><div><p class="kicker">{num}</p><h1>{e(nome)}</h1></div>'
+            f'<p class="desc">{e(textos.texto(secao))}</p></div>')
+
+
 def trilha(base, itens):
     partes = []
     for i, (rotulo, url) in enumerate(itens):

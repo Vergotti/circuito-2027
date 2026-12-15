@@ -193,9 +193,7 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, saida, gravar):
 </section>"""
 
     corpo = f"""<div class="limite pagina-explore">
-{c.trilha(base, [("Início", ""), ("Explore", "feiras/"), ("Feiras de vinil", None)])}
-<div class="page-head"><div><p class="kicker">01 EXPLORE</p><h1>Feiras de vinil</h1></div>
-<p class="desc">{e(textos.texto("explore"))}</p></div>
+{c.cabecalho_secao(base, "explore")}
 {agenda}
 {acervo}
 </div>"""

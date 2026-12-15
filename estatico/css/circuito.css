@@ -805,3 +805,15 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .monitor .rank-grid{grid-template-columns:1fr}
   .monitor .ver-tabela table{font-size:12.5px}
 }
+
+/* Revisão 1 da 4.4: cabeçalho único das cinco seções e box de lojas físicas do Conheça */
+.page-head-secao .kicker{letter-spacing:.14em}
+.mon-cabeca{padding-bottom:0}
+.mon-cabeca .page-head{margin-bottom:0}
+.mon-cabeca .atualizado{border-top:0;margin-top:0;padding:16px 0 26px}
+.destaque-card .count-lojas{margin:0 0 20px}
+.destaque-card .count-lojas b{display:flex;align-items:baseline;gap:10px;font-family:var(--titulo);font-weight:400;font-size:64px;line-height:1;margin:0 0 10px}
+.destaque-card .count-lojas b span{font-size:30px;text-transform:uppercase}
+.destaque-card .count-lojas .linha{display:block;font-family:var(--dados);font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--escuro);line-height:1.6}
+@media (max-width:680px){.destaque-card .count-lojas b{font-size:54px}.destaque-card .count-lojas b span{font-size:26px}}
+

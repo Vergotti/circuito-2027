@@ -338,7 +338,7 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
                       for p, it in sel]))
 
     corpo = f"""<div class="monitor">
-<section class="mon-mast limite"><div class="row"><h1><span class="num">04</span> Monitor</h1><p class="intro">{e(textos.texto("monitor"))}</p></div>
+<section class="limite pagina-explore mon-cabeca">{c.cabecalho_secao(base, "monitor")}
 <div class="atualizado"><div><span class="rot">Dados atualizados</span><span class="val">{data_texto(dados_em)}</span></div></div></section>
 <section class="placar-wrap limite" aria-label="Placar geral do mapeamento"><div class="placar-head"><h2>O mapeamento em números</h2>
 <a class="ver-todas" href="{base}monitor/placar/">Abrir o placar →</a></div><div class="placar">{cel}</div>{tab_placar}</section>

@@ -218,11 +218,9 @@ def gerar(registros, tabela_ibge, hoje, base, saida, gravar):
         f'<a href="{base}{c.ROTA_CATEGORIA[a]}/"><span>{e(rot)}<small>{e(desc)}</small></span><span class="tot">{totais[a]["n"]}</span><span class="go" aria-hidden="true">→</span></a>'
         for a, _, rot, _, _, _, desc, _ in CATS[1:])
     corpo = f"""<div class="limite pagina-explore" data-capa-conheca>
-{c.trilha(base, [("Início", ""), ("Conheça", None)])}
-<div class="page-head"><div><p class="kicker">02 CONHEÇA</p><h1>Conheça</h1></div>
-<p class="desc">{e(textos.texto("conheca"))}</p></div>
-<div class="capa-grid"><div class="destaque-card"><h2>Lojas físicas</h2>
-<p class="count"><b>{totais["Lojas"]["n"]} lojas</b>mapeadas pelo Circuito em todo o Brasil</p>
+{c.cabecalho_secao(base, "conheca")}
+<div class="capa-grid"><div class="destaque-card">
+<p class="count count-lojas"><b>{totais["Lojas"]["n"]}<span>{"loja" if totais["Lojas"]["n"] == 1 else "lojas"}</span></b><span class="linha">mapeadas pelo Circuito</span><span class="linha">em todo o Brasil</span></p>
 <a class="btn" href="{base}lojas/">Ver todas →</a>
 <div class="cat-links">{links}</div></div>
 <div><div class="subhead"><h2>Lojas em destaque</h2><span class="scope" data-escopo-destaque>Brasil todo</span><a class="linkbtn" href="{base}lojas/">Ver todas →</a></div>
