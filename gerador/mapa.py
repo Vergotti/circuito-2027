@@ -6,7 +6,10 @@ Gera dados/mapa.json com a forma de representação de cada registro já decidid
   fabricantes e feiras (as feiras ainda não têm colunas de coordenadas; ficam na sede do município).
 Só campos da allowlist: nome, endereço, Instagram, site, classificação do bar e o link da ficha.
 """
+import datetime
+
 import componentes as c
+import fichas_feiras as ff
 
 CATEGORIAS = {  # aba: (código no mapa, rótulo)
     "Feiras": ("feiras", "Feiras"), "Lojas": ("lojas", "Lojas físicas"), "Lojas Online": ("online", "Lojas online"),
@@ -28,16 +31,22 @@ def _coord(valor):
 
 def gerar(registros, tabela_ibge, hoje_iso):
     """Devolve (dados para o JSON, contagens para o registro da execução)."""
-    regs, muns, cont = [], {}, {"pontos": 0, "municipio": 0, "fora": 0}
+    regs, muns = [], {}
+    cont = {"pontos": 0, "municipio": 0, "fora": 0, "feiras_fora": {"realizada": 0, "prevista": 0}, "sem_municipio": {}}
+    hoje = datetime.date.fromisoformat(hoje_iso)
     for aba, (cod, _) in CATEGORIAS.items():
         for r in registros.get(aba, []):
             if aba == "Feiras":
-                # No mapa completo: feiras próximas (inclusive as do dia) e recorrentes; realizadas ficam fora.
-                if r.get("Tipo") == "Realizada" or (r.get("Tipo") == "Proxima" and r.get("Data", "")[:10] < hoje_iso):
+                # Mapa do Circuito (operação 4.3): feiras do dia, próximas e recorrentes, pela mesma regra de
+                # situação do Explore; realizadas e previstas sem data confirmada ficam fora.
+                sit = ff.situacao(r, hoje)
+                if sit not in ("proxima", "recorrente"):
                     cont["fora"] += 1
+                    cont["feiras_fora"][sit] = cont["feiras_fora"].get(sit, 0) + 1
                     continue
             if "_ibge" not in r:
                 cont["fora"] += 1
+                cont["sem_municipio"][cod] = cont["sem_municipio"].get(cod, 0) + 1
                 continue
             m = tabela_ibge[r["_ibge"]]
             muns[r["_ibge"]] = [m["municipio"], m["uf"], round(m["lat"], 4), round(m["lng"], 4)]

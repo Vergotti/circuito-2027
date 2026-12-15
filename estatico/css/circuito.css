@@ -648,3 +648,17 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .newsletter .btn{margin-left:0}
 }
 
+/* Mapa do Circuito, página /mapa/ (operação 4.3) */
+.mapa-vista{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 16px}
+.mapa-contagem{flex:1 1 420px;margin:0;font-family:var(--dados);font-size:12px;letter-spacing:.04em;line-height:1.6;color:var(--escuro)}
+.mapa-contagem b{color:var(--preto)}
+.mapa-vista [data-cidade-vista]:empty{display:none}
+.mapa-vista [data-compartilhar]{margin-left:auto}
+.mapa-share-aviso{margin:0;font-size:14px;line-height:1.5;color:var(--escuro)}
+.mapa-vista .mapa-share-aviso[data-compartilhar-aviso]{flex:1 1 100%;text-align:right}
+.mapa-rodape-nota{margin:14px 0 0;font-size:14px;line-height:1.55;color:var(--escuro);max-width:72ch}
+@media (max-width:680px){
+  .mapa-vista [data-compartilhar]{margin-left:0;width:100%}
+  .mapa-vista .mapa-share-aviso[data-compartilhar-aviso]{text-align:left}
+}
+

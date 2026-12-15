@@ -54,7 +54,27 @@
     var cats = (el.getAttribute("data-categorias") || "lojas,bares,online,organizadores,leiloes,fabricantes,feiras").split(",");
     var ativos = {}; cats.forEach(function (c) { ativos[c] = true; });
     var areaMapa = el.querySelector(".mapa-area"), lista = el.querySelector(".mapa-lista"), aviso = el.querySelector(".mapa-aviso");
-    var estado = { pontos: [], circulos: [], perto: null, sel: null };
+    var estado = { pontos: [], circulos: [], perto: null, sel: null, cidade: null };
+
+    /* Página /mapa/ (operação 4.3, atributo data-endereco): a vista vem do endereço (camadas e cidade), para o
+       compartilhamento com os filtros. Sem filtros no endereço, a cidade do cabeçalho entra como filtro só desta
+       vista, sem mudar a cidade salva; depois de removida, não volta sozinha nesta navegação. */
+    var comEndereco = el.hasAttribute("data-endereco");
+    var idInicial = new URLSearchParams(location.search).get("id"), avisos = 0;
+    if (comEndereco) {
+      var pe = new URLSearchParams(location.search);
+      if (pe.has("camadas")) {
+        var pedidas = pe.get("camadas").split(",").filter(function (c) { return cats.indexOf(c) > -1; });
+        if (pedidas.length) cats.forEach(function (c) { ativos[c] = pedidas.indexOf(c) > -1; });
+      }
+      if (/^\d{7}$/.test(pe.get("cidade") || "")) estado.cidade = pe.get("cidade");
+      else if (!pe.has("camadas") && !pe.has("cidade") && !pe.has("id")) {
+        var semCidade = false;
+        try { semCidade = sessionStorage.getItem("circuito-mapa-sem-cidade") === "1"; } catch (x) {}
+        if (!semCidade) { try { var cc = JSON.parse(localStorage.getItem("circuito-cidade") || "null"); if (cc && cc.ibge) estado.cidade = String(cc.ibge); } catch (x) {} }
+      }
+      el.querySelectorAll("[data-filtro]").forEach(function (b) { b.setAttribute("aria-pressed", String(!!ativos[b.getAttribute("data-filtro")])); });
+    }
 
     var explore = modo === "explore";  /* Explore: os registros vêm da página (aba e filtros), não do mapa.json */
     Promise.all([carregarLeaflet(), explore ? Promise.resolve(el._dados) : carregarDados()]).then(function (res) {
@@ -92,7 +112,10 @@
       }
       var camadaCirculos = L.layerGroup().addTo(mapa), camadaPontos = L.layerGroup().addTo(mapa), marcaVoce = null;
 
-      function selecionados() { return explore ? el._fonte() : dados.registros.filter(function (r) { return ativos[r.c]; }); }
+      if (estado.cidade && !MUN[estado.cidade]) estado.cidade = null;  /* município sem registros no mapa */
+      function selecionados() {
+        return explore ? el._fonte() : dados.registros.filter(function (r) { return ativos[r.c] && (!estado.cidade || String(r.m) === estado.cidade); });
+      }
       function linhaItem(r, comEndereco) {
         var tag = r.t ? '<span class="m-tag">' + esc(r.t) + "</span>" : "";
         var links = '<a class="m-ficha" href="' + RAIZ + r.u + '">Ver ficha</a>' + (r.i ? '<a href="' + esc(r.i) + '" target="_blank" rel="noopener noreferrer">INSTAGRAM<span class="sr-only"> (abre em nova aba)</span></a>' : "") + (r.s ? '<a href="' + esc(r.s) + '" target="_blank" rel="noopener noreferrer">SITE<span class="sr-only"> (abre em nova aba)</span></a>' : "");
@@ -154,6 +177,38 @@
           p._grupo = g; camadaPontos.addLayer(p); estado.pontos.push(p);
         });
         listar();
+        if (comEndereco) avisar(regs, porCoord, porMun);
+      }
+
+      /* Página /mapa/: endereço da vista e contagem (registros representados e marcadores visíveis) */
+      function avisar(regs, porCoord, porMun) {
+        var em = 0; Object.keys(porCoord).forEach(function (ch) { em += porCoord[ch].length; });
+        var ativas = cats.filter(function (c) { return ativos[c]; });
+        var p = new URLSearchParams();
+        if (ativas.length < cats.length) p.set("camadas", ativas.join(","));
+        if (estado.cidade) p.set("cidade", estado.cidade);
+        if (idInicial && avisos === 0) p.set("id", idInicial);  /* registro em foco: só na primeira vista */
+        avisos++;
+        try { history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p.toString() : "")); } catch (x) {}
+        el.dispatchEvent(new CustomEvent("circuito-mapa", { detail: {
+          registros: regs.length, pontos: Object.keys(porCoord).length, emPontos: em, circulos: Object.keys(porMun).length,
+          emCirculos: regs.length - em, camadas: ativas, cidade: estado.cidade ? { ibge: estado.cidade, nome: MUN[estado.cidade][0], uf: MUN[estado.cidade][1] } : null,
+          perto: !!estado.perto } }));
+        if (aviso && !regs.length) { aviso.textContent = "Nenhum registro nesta vista. Ative outra categoria ou veja o Brasil todo."; aviso.hidden = false; }
+        else if (aviso && aviso.textContent.indexOf("Nenhum registro") === 0) aviso.hidden = true;
+      }
+      function enquadrarCidade() {
+        if (!estado.cidade) { mapa.setView([-15.78, -50.5], celular ? 3 : 4); return; }
+        var m = MUN[estado.cidade], pts = [[m[2], m[3]]];
+        selecionados().forEach(function (r) { if (r.la != null) pts.push([r.la, r.lo]); });
+        if (pts.length > 1) mapa.fitBounds(L.latLngBounds(pts).pad(0.15), { maxZoom: 13 }); else mapa.setView(pts[0], 11);
+      }
+      if (comEndereco) {
+        el._definirCidade = function (cod) {
+          estado.cidade = cod && MUN[cod] ? String(cod) : null;
+          if (!estado.cidade) { try { sessionStorage.setItem("circuito-mapa-sem-cidade", "1"); } catch (x) {} }
+          mapa.closePopup(); desenhar(); if (!estado.perto) enquadrarCidade();
+        };
       }
 
       function abrirCirculo(mk, ev) {
@@ -195,9 +250,13 @@
         lista.querySelectorAll(".m-li").forEach(function (b) {
           b.addEventListener("click", function () {
             var cod = b.getAttribute("data-cod"), m = MUN[cod];
-            mapa.setView([m[2], m[3]], Math.max(mapa.getZoom(), 10));
             var c = estado.circulos.filter(function (x) { return x._cod === cod; })[0];
-            if (c) popupCirculo(c); else L.popup().setLatLng([m[2], m[3]]).setContent(htmlMunicipio(cod)).openOn(mapa);
+            /* Operação 4.3: o mapa enquadra todos os registros do município na vista (pontos exatos e círculo), para
+               que mapa e lista mostrem os mesmos registros; sem círculo, não abre janela vazia */
+            var pts = [[m[2], m[3]]];
+            selecionados().forEach(function (r) { if (String(r.m) === String(cod) && r.la != null) pts.push([r.la, r.lo]); });
+            if (pts.length > 1) mapa.fitBounds(L.latLngBounds(pts).pad(0.15), { maxZoom: 14 }); else mapa.setView(pts[0], Math.max(mapa.getZoom(), 10));
+            if (c) popupCirculo(c);
           });
         });
       }
@@ -218,6 +277,8 @@
         function achou(pos) {
           if (aviso) aviso.hidden = true;
           estado.perto = [pos.coords.latitude, pos.coords.longitude];
+          /* Perto de mim vale para o Brasil todo: a cidade sai da vista (a cidade salva não muda) */
+          if (comEndereco && estado.cidade) { estado.cidade = null; try { sessionStorage.setItem("circuito-mapa-sem-cidade", "1"); } catch (x) {} desenhar(); }
           if (marcaVoce) mapa.removeLayer(marcaVoce);
           marcaVoce = L.circleMarker(estado.perto, { radius: 8, color: "#F2F2EE", fillColor: "#D94747", fillOpacity: .8, weight: 2 }).addTo(mapa).bindTooltip("Você está aqui");
           mapa.setView(estado.perto, 12); listar();
@@ -234,6 +295,7 @@
       });
 
       desenhar();
+      if (comEndereco && estado.cidade) enquadrarCidade();
       if (explore) {
         /* escala fixa por aba: recalculada só quando a aba muda, nunca com os filtros */
         /* Perto de mim vindo da página (Conheça): mesmo comportamento do mapa completo aprovado na 2.4, com
@@ -270,7 +332,7 @@
         el._redesenhar();  /* primeira exibição já considera o Perto de mim ativo */
         el._ajustar = function () { mapa.invalidateSize(); };
       }
-      var foco = explore ? null : new URLSearchParams(location.search).get("id");
+      var foco = explore ? null : (comEndereco ? idInicial : new URLSearchParams(location.search).get("id"));
       if (foco) {
         var alvo = dados.registros.filter(function (r) { return r.u.split("/")[1] === foco; })[0];
         if (alvo && alvo.la != null) { var p = estado.pontos.filter(function (x) { return x._grupo.indexOf(alvo) > -1; })[0]; mapa.setView([alvo.la, alvo.lo], 15); if (p) p.openPopup(); }

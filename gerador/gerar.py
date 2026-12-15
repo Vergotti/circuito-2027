@@ -318,7 +318,10 @@ def main():
     dados_mapa, cont_mapa = mod_mapa.gerar(registros, tabela_ibge, datetime.datetime.now(FUSO).date().isoformat())
     with open(os.path.join(saida, "dados", "mapa.json"), "w", encoding="utf-8") as f:
         json.dump(dados_mapa, f, ensure_ascii=False, separators=(",", ":"))
-    log(f"   Mapa: {cont_mapa['pontos']} pontos exatos · {cont_mapa['municipio']} registros no círculo do município · {cont_mapa['fora']} fora do mapa (feiras realizadas ou passadas)")
+    ff_fora = cont_mapa["feiras_fora"]
+    log(f"   Mapa: {cont_mapa['pontos']} registros com endereço exato · {cont_mapa['municipio']} registros no círculo do município · "
+        f"fora do mapa: {ff_fora.get('realizada', 0)} feiras realizadas, {ff_fora.get('prevista', 0)} feiras previstas sem data confirmada"
+        + (f", sem município identificado: {cont_mapa['sem_municipio']}" if cont_mapa["sem_municipio"] else ""))
     # Página de componentes: só no desenvolvimento (PAGINA_COMPONENTES=sim e endereço de testes); nunca em produção.
     com_componentes = os.environ.get("PAGINA_COMPONENTES", "") == "sim" and teste
     paginas = 0  # a página inicial é a homepage (operação 4.2), gravada no fim
@@ -448,6 +451,33 @@ def main():
                     + ("**Todos os registros pesquisáveis.**\n\n" if ok_b else "**DIVERGÊNCIA no índice: publicação bloqueada.**\n\n"))
     if not ok_b:
         log("   BLOQUEADO: índice da busca diferente do número de registros.")
+        return 5
+
+    # Operação 4.3: Mapa do Circuito (/mapa/), com as conferências do arquivo do mapa
+    import mapa_pagina
+    conf_m = mapa_pagina.gerar(dados_mapa, registros, datetime.datetime.now(FUSO).date(), saida, gravar)
+    paginas += 1
+    rot_m = {"feiras": "Feiras (do dia, próximas e recorrentes)", "lojas": "Lojas físicas", "online": "Lojas online", "bares": "Bares de escuta",
+             "organizadores": "Organizadores", "leiloes": "Leilões", "fabricantes": "Fabricantes"}
+    log(f"   Mapa do Circuito: {conf_m['total']} registros representados · {conf_m['pontos']} pontos de endereço exato com {conf_m['em_pontos']} registros "
+        f"({conf_m['compartilhadas']} coordenadas compartilhadas por {conf_m['em_compartilhadas']} registros; no máximo {conf_m['maior_compartilhada']} no mesmo ponto) · "
+        f"{conf_m['circulos']} círculos de município com {conf_m['em_circulos']} registros")
+    for k, r in rot_m.items():
+        log(f"      {r}: {conf_m['por_cat'].get(k, 0)} no mapa · {conf_m['esperado'][k]} esperados")
+    if resumo_md_f:
+        with open(resumo_md_f, "a", encoding="utf-8") as f:
+            f.write("## Mapa do Circuito\n\n| Categoria | No mapa | Esperado pela planilha |\n| --- | ---: | ---: |\n"
+                    + "".join(f"| {r} | {conf_m['por_cat'].get(k, 0)} | {conf_m['esperado'][k]} |\n" for k, r in rot_m.items())
+                    + f"| **Total de registros representados** | **{conf_m['total']}** | **{sum(conf_m['esperado'].values())}** |\n\n"
+                    "| Marcadores visíveis (todas as categorias, Brasil todo) | Marcadores | Registros |\n| --- | ---: | ---: |\n"
+                    f"| Pontos de endereço exato | {conf_m['pontos']} | {conf_m['em_pontos']} |\n"
+                    f"| dos quais com coordenadas compartilhadas (galerias, mesmo edifício) | {conf_m['compartilhadas']} | {conf_m['em_compartilhadas']} |\n"
+                    f"| Círculos de município | {conf_m['circulos']} | {conf_m['em_circulos']} |\n"
+                    f"| **Soma** | **{conf_m['pontos'] + conf_m['circulos']}** | **{conf_m['em_pontos'] + conf_m['em_circulos']}** |\n\n"
+                    f"Registros sem ficha: {len(conf_m['sem_ficha'])} · campos fora da lista autorizada: {', '.join(conf_m['campos_extra']) or 'nenhum'} · "
+                    f"resultado: {'conforme' if conf_m['ok'] else 'BLOQUEADO'}\n\n")
+    if not conf_m["ok"]:
+        log(f"   BLOQUEADO: divergência no Mapa do Circuito (sem ficha: {conf_m['sem_ficha'][:5]}, campos extras: {conf_m['campos_extra']}, sem município: {conf_m['sem_municipio'][:5]}).")
         return 5
 
     # Operação 4.2: homepage (Estudo B v2.1)
