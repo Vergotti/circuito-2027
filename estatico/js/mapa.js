@@ -246,6 +246,10 @@
         if (estado.perto) {
           itens = estado.pontos.map(function (p) { return { p: p, d: distKm(estado.perto, [p._grupo[0].la, p._grupo[0].lo]) }; })
             .sort(function (a, b) { return a.d - b.d; }).slice(0, 60);
+          if (comEndereco && !itens.length) {  /* revisão 2 da 4.3: categorias sem endereço exato */
+            lista.innerHTML = '<div class="mapa-lista-cab">Perto de mim</div><p class="mapa-lista-vazia">Não há registros com endereço exato nas categorias selecionadas.</p>';
+            return;
+          }
           lista.innerHTML = '<div class="mapa-lista-cab">Perto de mim · pontos exatos, do mais próximo ao mais distante</div>' + itens.map(function (x, i) {
             return x.p._grupo.map(function (r) { return '<button type="button" class="m-li" data-i="' + i + '"><b>' + esc(r.n) + '</b><span>' + esc(MUN[r.m][0]) + " · " + esc(MUN[r.m][1]) + '</span><em>' + fmtKm(x.d) + "</em></button>"; }).join("");
           }).join("");

@@ -664,4 +664,4 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .mapa-vista [data-compartilhar]{margin-left:0;width:100%}
   .mapa-vista .mapa-share-aviso[data-compartilhar-aviso]{text-align:left}
 }
-
+.mapa-lista-vazia{margin:0;padding:14px;font-size:14px;line-height:1.55;color:#ddd}
