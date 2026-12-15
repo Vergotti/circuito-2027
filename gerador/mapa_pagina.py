@@ -56,7 +56,7 @@ def conferir(dados, registros, hoje, saida):
         "pontos": len(coords), "em_pontos": em_pontos, "compartilhadas": len(compartilhadas),
         "em_compartilhadas": sum(compartilhadas.values()), "maior_compartilhada": max(compartilhadas.values(), default=0),
         "circulos": len(muns), "em_circulos": em_circulos, "sem_ficha": sem_ficha, "campos_extra": campos_extra,
-        "sem_municipio": sem_mun,
+        "sem_municipio": sem_mun, "municipios": len({str(r["m"]) for r in regs}),
     }
     res["ok"] = (por_cat == esperado and em_pontos + em_circulos == len(regs) and not sem_ficha and not campos_extra and not sem_mun)
     return res
@@ -69,13 +69,13 @@ def gerar(dados, registros, hoje, saida, gravar):
 <div class="page-head"><div><p class="kicker">CONHEÇA</p><h1>Mapa do Circuito</h1></div>
 <p class="desc">{e(textos.texto("mapa"))}</p></div>
 <div class="mapa-vista">
-<p class="mapa-contagem" role="status" data-contagem><b>{fmt(conf["total"])} registros</b> no mapa · {fmt(conf["em_pontos"])} em {fmt(conf["pontos"])} pontos de endereço exato · {fmt(conf["em_circulos"])} em {fmt(conf["circulos"])} círculos de município</p>
+<p class="mapa-contagem" role="status" data-contagem><b class="mc-total">{fmt(conf["total"])} registros em {fmt(conf["municipios"])} municípios</b><span class="mc-detalhe">{fmt(conf["em_pontos"])} com endereço exato · {fmt(conf["em_circulos"])} localizados por município</span></p>
 <div class="chips" data-cidade-vista></div>
 <button type="button" class="btn ghost" data-compartilhar>Compartilhar esta vista, com os filtros</button>
 <p class="mapa-share-aviso" role="status" data-compartilhar-aviso hidden></p>
 </div>
 {bloco}
-<p class="mapa-rodape-nota">Toque num ponto ou num círculo para ver os registros e abrir a ficha de cada um. A cidade escolhida no cabeçalho filtra só esta vista e não muda sua cidade salva.</p>
+<p class="mapa-rodape-nota">Selecione um ponto ou círculo no mapa para consultar os registros e acessar suas fichas. A cidade escolhida no cabeçalho filtra só esta vista e não muda sua cidade salva.</p>
 </section>"""
     gravar("mapa/index.html", corpo, titulo="Mapa do Circuito · Circuito do Vinil BR", descricao=textos.texto("mapa"),
            ativo="conheca", js_extra=["mapa-pagina.js"])

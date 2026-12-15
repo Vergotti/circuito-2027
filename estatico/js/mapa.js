@@ -64,10 +64,11 @@
     if (comEndereco) {
       var pe = new URLSearchParams(location.search);
       if (pe.has("camadas")) {
-        var pedidas = pe.get("camadas").split(",").filter(function (c) { return cats.indexOf(c) > -1; });
-        if (pedidas.length) cats.forEach(function (c) { ativos[c] = pedidas.indexOf(c) > -1; });
+        var bruto = pe.get("camadas"), pedidas = bruto.split(",").filter(function (c) { return cats.indexOf(c) > -1; });
+        if (pedidas.length || bruto === "") cats.forEach(function (c) { ativos[c] = pedidas.indexOf(c) > -1; });
       }
       if (/^\d{7}$/.test(pe.get("cidade") || "")) estado.cidade = pe.get("cidade");
+      /* cidade=brasil: vista nacional pedida no endereço; a cidade salva de quem abre o link não entra */
       else if (!pe.has("camadas") && !pe.has("cidade") && !pe.has("id")) {
         var semCidade = false;
         try { semCidade = sessionStorage.getItem("circuito-mapa-sem-cidade") === "1"; } catch (x) {}
@@ -187,16 +188,26 @@
         var p = new URLSearchParams();
         if (ativas.length < cats.length) p.set("camadas", ativas.join(","));
         if (estado.cidade) p.set("cidade", estado.cidade);
+        else if (salva()) p.set("cidade", "brasil");  /* vista nacional de quem tem cidade salva: o endereço registra o Brasil todo */
         if (idInicial && avisos === 0) p.set("id", idInicial);  /* registro em foco: só na primeira vista */
         avisos++;
         try { history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p.toString() : "")); } catch (x) {}
+        /* Legenda dinâmica (revisão 1 da 4.3): só os símbolos presentes na vista */
+        var temLoja = false, temBar = false;
+        Object.keys(porCoord).forEach(function (ch) { if (porCoord[ch].every(function (r) { return r.c === "bares"; })) temBar = true; else temLoja = true; });
+        var temMun = Object.keys(porMun).length > 0;
+        [[".lg-loja", temLoja], [".lg-bar", temBar], [".lg-mun", temMun]].forEach(function (x) { var i = el.querySelector(".mapa-legenda " + x[0]); if (i) i.parentNode.hidden = !x[1]; });
+        var nota = el.querySelector(".mapa-legenda .nota"); if (nota) nota.hidden = !temMun;
+        var leg = el.querySelector(".mapa-legenda"); if (leg) leg.hidden = !(temLoja || temBar || temMun);
+        var munVista = {}; regs.forEach(function (r) { munVista[r.m] = 1; });
         el.dispatchEvent(new CustomEvent("circuito-mapa", { detail: {
-          registros: regs.length, pontos: Object.keys(porCoord).length, emPontos: em, circulos: Object.keys(porMun).length,
+          municipios: Object.keys(munVista).length, registros: regs.length, pontos: Object.keys(porCoord).length, emPontos: em, circulos: Object.keys(porMun).length,
           emCirculos: regs.length - em, camadas: ativas, cidade: estado.cidade ? { ibge: estado.cidade, nome: MUN[estado.cidade][0], uf: MUN[estado.cidade][1] } : null,
           perto: !!estado.perto } }));
-        if (aviso && !regs.length) { aviso.textContent = "Nenhum registro nesta vista. Ative outra categoria ou veja o Brasil todo."; aviso.hidden = false; }
+        if (aviso && !regs.length) { aviso.textContent = ativas.length ? "Nenhum registro nesta vista. Veja o Brasil todo ou ative outra categoria." : "Nenhum registro nesta vista. Ative ao menos uma categoria nos filtros do mapa."; aviso.hidden = false; }
         else if (aviso && aviso.textContent.indexOf("Nenhum registro") === 0) aviso.hidden = true;
       }
+      function salva() { try { var cc = JSON.parse(localStorage.getItem("circuito-cidade") || "null"); return !!(cc && cc.ibge); } catch (x) { return false; } }
       function enquadrarCidade() {
         if (!estado.cidade) { mapa.setView([-15.78, -50.5], celular ? 3 : 4); return; }
         var m = MUN[estado.cidade], pts = [[m[2], m[3]]];

@@ -652,6 +652,9 @@ div.row .meta{line-height:1.45;margin-top:2px}
 .mapa-vista{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 16px}
 .mapa-contagem{flex:1 1 420px;margin:0;font-family:var(--dados);font-size:12px;letter-spacing:.04em;line-height:1.6;color:var(--escuro)}
 .mapa-contagem b{color:var(--preto)}
+.mapa-contagem .mc-total,.mapa-contagem .mc-detalhe{display:block}
+.mapa-contagem .mc-detalhe:empty{display:none}
+.mapa[data-endereco] .mapa-legenda [hidden],.mapa[data-endereco] .mapa-legenda[hidden]{display:none}
 .mapa-vista [data-cidade-vista]:empty{display:none}
 .mapa-vista [data-compartilhar]{margin-left:auto}
 .mapa-share-aviso{margin:0;font-size:14px;line-height:1.5;color:var(--escuro)}

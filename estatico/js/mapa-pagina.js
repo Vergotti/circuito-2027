@@ -20,10 +20,17 @@
 
   el.addEventListener("circuito-mapa", function (ev) {
     var d = ev.detail;
-    var onde = d.cidade ? " em " + esc(d.cidade.nome) + ", " + esc(d.cidade.uf) : "";
-    contagem.innerHTML = "<b>" + pl(d.registros, "registro", "registros") + "</b> nesta vista" + onde +
-      " · " + pl(d.emPontos, "registro", "registros") + " em " + pl(d.pontos, "ponto", "pontos") + " de endereço exato" +
-      " · " + pl(d.emCirculos, "registro", "registros") + " em " + pl(d.circulos, "círculo", "círculos") + " de município";
+    /* Texto público simplificado (revisão 1 da 4.3); o detalhe de pontos e círculos fica nas conferências técnicas */
+    var l1, partes = [];
+    if (!d.registros) {
+      l1 = "Nenhum registro nesta vista";
+      partes.push(d.camadas.length ? "Veja o Brasil todo ou ative outra categoria" : "Ative ao menos uma categoria nos filtros do mapa");
+    } else {
+      l1 = pl(d.registros, "registro", "registros") + (d.cidade ? " em " + esc(d.cidade.nome) + ", " + esc(d.cidade.uf) : " em " + pl(d.municipios, "município", "municípios"));
+      if (d.emPontos) partes.push(fmt(d.emPontos) + " com endereço exato");
+      if (d.emCirculos) partes.push(fmt(d.emCirculos) + " " + (d.emCirculos === 1 ? "localizado" : "localizados") + " por município");
+    }
+    contagem.innerHTML = '<b class="mc-total">' + l1 + '</b><span class="mc-detalhe">' + partes.join(" · ") + "</span>";
     if (d.cidade) {
       chips.innerHTML = '<button type="button" class="chip" data-limpar-cidade aria-label="Remover o filtro de ' + esc(d.cidade.nome) +
         ' e ver o Brasil todo">Nesta vista: ' + esc(d.cidade.nome) + ", " + esc(d.cidade.uf) + '<span class="x" aria-hidden="true">✕</span></button>';
@@ -35,7 +42,11 @@
   });
 
   botao.addEventListener("click", function () {
-    var url = location.href.split("#")[0];
+    /* Vista nacional: o link leva cidade=brasil, para que a cidade salva de quem recebe não filtre a vista */
+    var u = new URL(location.href.split("#")[0]);
+    if (!u.searchParams.has("cidade")) u.searchParams.set("cidade", "brasil");
+    u.searchParams.delete("id");
+    var url = u.toString();
     function mostrar(t) { avisoShare.textContent = t; avisoShare.hidden = false; clearTimeout(avisoShare._t); avisoShare._t = setTimeout(function () { avisoShare.hidden = true; }, 6000); }
     if (navigator.share) { navigator.share({ title: "Mapa do Circuito · Circuito do Vinil BR", url: url }).catch(function () {}); return; }
     if (navigator.clipboard && navigator.clipboard.writeText) {
