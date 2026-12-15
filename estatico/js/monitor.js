@@ -95,6 +95,22 @@
     mapas.forEach(function (m) { obs.observe(m); });
   } else mapas.forEach(iniciarMapa);
 
+  /* Barras no celular (revisão 7 da 4.4): a coluna de nomes acompanha os registros exibidos (grade CSS). Abaixo de
+     360 px, se a barra ficar estreita demais, o ranking passa a duas linhas: nome em cima; barra, valor e percentual
+     embaixo. */
+  var LIMITE_BARRA = 40;
+  function compor() {
+    document.querySelectorAll(".monitor .barras").forEach(function (b) {
+      b.classList.remove("duas-linhas");
+      if (window.innerWidth >= 360 || !window.matchMedia("(max-width:680px)").matches) return;
+      var barra = b.querySelector(".barrow:not([hidden]) .bar");
+      if (barra && barra.getBoundingClientRect().width < LIMITE_BARRA) b.classList.add("duas-linhas");
+    });
+  }
+  compor();
+  document.addEventListener("click", function (ev) { if (ev.target.closest(".monitor .ver-mais")) requestAnimationFrame(compor); });
+  var tc = null; window.addEventListener("resize", function () { clearTimeout(tc); tc = setTimeout(compor, 120); });
+
   /* Dispersão: seleção do ponto e siglas sem sobreposição */
   var plot = document.querySelector(".scatter-plot"), infoSc = document.querySelector("[data-scatter-info]");
   if (plot) {

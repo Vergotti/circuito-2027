@@ -881,3 +881,10 @@ div.row .meta{line-height:1.45;margin-top:2px}
 @media (max-width:680px){.monitor .dash{grid-template-columns:minmax(0,1fr)}.monitor .dash>.s6,.monitor .dash>.s12,.monitor .dash>.catalogo-band{grid-column:1/-1}}
 @media (max-width:374px){.monitor .mapa-barra .m-filtro,.monitor .mapa-barra .m-perto{font-size:11px;letter-spacing:.03em;padding:6px 4px}.monitor .m-sub{font-size:10.5px;letter-spacing:.03em;padding:6px 7px}.dashnav>a{font-size:12.5px;letter-spacing:0}}
 @media (max-width:389px){.monitor .m-sub{font-size:10.5px;letter-spacing:.03em;padding:6px 7px}}
+/* Revisão 7 da 4.4: barras em duas linhas só abaixo de 360 px, quando a composição horizontal não cabe */
+@media (max-width:680px){
+  .monitor .barras.duas-linhas{grid-template-columns:minmax(0,1fr) max-content;column-gap:10px}
+  .monitor .barras.duas-linhas .lab{grid-column:1/-1;padding:6px 0 3px}
+  .monitor .barras.duas-linhas .val{padding-bottom:4px}
+}
+

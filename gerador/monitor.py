@@ -323,8 +323,11 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
 
     # Top 5 por categoria
     def top(itens, nome_f, suf):
-        sel = ate_posicao(itens, lambda x: x[1], 5)
-        return ranklist([(p, nome_f(it), "", f'{fmt(it[1])} <small>{suf}</small>') for p, it in sel]), sel
+        # Top 5 (revisão 7 da 4.4): exatamente cinco registros, numeração de 01 a 05, ordem decrescente pelo número de
+        # registros e, no empate, ordem alfabética (a lista já vem assim ordenada). A tabela abaixo mantém o critério
+        # de posição compartilhada, com todos os empatados.
+        cinco = [(i + 1, it) for i, it in enumerate(itens[:5])]
+        return ranklist([(p, nome_f(it), "", fmt(it[1])) for p, it in cinco]), ate_posicao(itens, lambda x: x[1], 5)
     t1, s1 = top(d["por_uf"]["lojas"], lambda it: e(c.NOME_UF[it[0]].upper()), "lojas")
     t2, s2 = top(d["por_mun"]["lojas"], lambda it: e(d["mun_rot"][it[0]]), "lojas")
     t3, s3 = top(d["por_uf"]["feiras"], lambda it: e(c.NOME_UF[it[0]].upper()), "feiras")
