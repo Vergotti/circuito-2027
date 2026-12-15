@@ -258,18 +258,14 @@ def bloco_mapa(modo="completo", categorias=None, titulo="Mapa do Circuito"):
                    + '<button type="button" class="m-perto" data-perto>◎ Perto de mim</button></div>'
                    + ('<div class="mapa-subfiltros" role="group" aria-label="Classificação dos bares de escuta" data-subfiltros hidden></div>' if "bares" in cats else ""))
     lista = '<div class="mapa-lista" aria-live="polite"></div>' if modo in ("completo", "explore", "conheca") else ""
-    if modo == "conheca":  # Conheça v1.6: mesma vista de pontos exatos e círculos, legenda da categoria
+    if modo == "conheca":  # Conheça v1.6: mesma vista de pontos exatos e círculos; legenda compacta dentro do mapa (revisão 5 da 4.4)
         cat = cats[0]
-        leg = ""
-        if cat == "lojas":
-            leg += '<span><i class="lg-loja"></i>Loja física: endereço exato</span>'
-        if cat == "bares":
-            leg += '<span><i class="lg-bar"></i>Bar de escuta: endereço exato</span>'
-        leg += '<span><i class="lg-mun"></i>Círculo numerado: registros no município, sem endereço exato</span>'
         sub = '<div class="mapa-subfiltros" role="group" aria-label="Classificação dos bares de escuta" data-subfiltros></div>' if cat == "bares" else ""
+        leg = ('<span><i class="lg-loja"></i>Loja física</span>' if cat == "lojas" else "") + ('<span><i class="lg-bar"></i>Bar de escuta</span>' if cat == "bares" else "")
+        leg += '<span><i class="lg-mun"></i>Registros por município</span>'
         return (f'<div class="mapa" data-mapa="explore" data-categorias="{cat}" role="region" aria-label="{e(titulo)}">{sub}'
                 f'<div class="mapa-corpo"><div class="mapa-area"></div>{lista}<p class="mapa-aviso" role="status" hidden></p></div>'
-                f'<div class="mapa-legenda">{leg}</div></div>')
+                f'<div class="mapa-legenda mapa-legenda-sobre" aria-label="Legenda do mapa">{leg}</div></div>')
     if modo == "explore":  # Explore v1.1: legenda de feiras; pontos exatos só com coordenadas confiáveis
         return (f'<div class="mapa" data-mapa="explore" data-categorias="feiras" role="region" aria-label="{e(titulo)}">'
                 f'<div class="mapa-corpo"><div class="mapa-area"></div>{lista}<p class="mapa-aviso" role="status" hidden></p></div>'

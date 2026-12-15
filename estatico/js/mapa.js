@@ -116,7 +116,7 @@
         o.autoPanPaddingTopLeft = [52, 12]; o.autoPanPaddingBottomRight = [12, 30];
         return o;
       }
-      var legendaSobre = (!explore && modo === "completo") ? el.querySelector(".mapa-legenda-sobre") : null;
+      var legendaSobre = el.querySelector(".mapa-legenda-sobre");  /* Mapa do Circuito, Monitor e listagens do Conheça */
       if (legendaSobre) {
         var Ctl = L.Control.extend({ options: { position: "bottomleft" }, onAdd: function () { L.DomEvent.disableClickPropagation(legendaSobre); return legendaSobre; } });
         new Ctl().addTo(mapa);
