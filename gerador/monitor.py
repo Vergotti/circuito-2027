@@ -293,7 +293,7 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
     comp = (f'<div class="propbar" role="img" aria-label="Lojas físicas {fmt(d["fisicas"])}, {fmt(pf, 1)} por cento. Lojas online {fmt(d["online"])}, {fmt(po, 1)} por cento.">'
             f'<i class="a" style="width:{pf:.1f}%"></i><i class="b" style="width:{po:.1f}%"></i></div>'
             f'<div class="prop-leg2"><span><i class="dot a"></i>Físicas <b>{fmt(d["fisicas"])}</b> · {fmt(pf, 1)}%</span>'
-            f'<span><i class="dot b"></i>Online <b>{fmt(d["online"])}</b> · {fmt(po, 1)}%</span><span>Total de lojas mapeadas: <b>{fmt(tot_lojas)}</b></span></div>'
+            f'<span><i class="dot b"></i>Online <b>{fmt(d["online"])}</b> · {fmt(po, 1)}%</span></div>'
             + sem_tabela("Lojas físicas e online", ["Categoria", "Lojas", "Participação"],
                      [["Lojas físicas", fmt(d["fisicas"]), fmt(pf, 1) + "%"], ["Lojas online", fmt(d["online"]), fmt(po, 1) + "%"], ["Total", fmt(tot_lojas), "100%"]]))
 

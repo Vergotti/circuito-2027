@@ -149,7 +149,7 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, saida, gravar):
     agenda = f"""<section class="agenda" aria-label="Agenda do Fim de Semana"><div class="explore-grid">
 <div class="agenda-card"><h2>Agenda do Fim de Semana</h2>
 <p class="period">{e(texto_periodo(fds))}</p>
-<p class="count"><b>{n_fds} {"feira" if n_fds == 1 else "feiras"}</b>em {len(ufs_fds)} {"unidade" if len(ufs_fds) == 1 else "unidades"} da Federação</p>
+<p class="count"><b>{n_fds}<span>{"feira" if n_fds == 1 else "feiras"}</span></b><span class="linha">em {len(ufs_fds)} {"unidade" if len(ufs_fds) == 1 else "unidades"} da Federação</span></p>
 <a class="btn" href="{link_fds}">Programação completa →</a>
 <div class="agenda-links">
 <a href="{base}feiras/?aba=proximas#acervo">Feiras próximas <span aria-hidden="true">→</span></a>

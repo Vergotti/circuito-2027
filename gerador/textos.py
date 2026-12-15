@@ -10,7 +10,7 @@ SECOES = {
     "conheca": "Descubra lojas de discos, bares de escuta, organizadores, leilões e fabricantes que movimentam a cultura do vinil no Brasil.",
     "mapa": "Feiras, lojas físicas e online, bares de escuta, organizadores, leilões e fabricantes, por município, em uma única visualização do mapeamento.",
     "leia": "Reportagens, crônicas e guias publicados integralmente no Circuito, ligados às feiras, às lojas e ao mapa.",
-    "monitor": "Análises e visualizações sobre a cultura do vinil no Brasil, com fonte, método e data de atualização em cada indicador.",
+    "monitor": "Dados, mapas e análises sobre a cultura do vinil no Brasil.",
     "participe": "Contribua com o mapeamento do Circuito. Envie informações sobre feiras e lugares, sugira correções ou fale com a redação.",
 }
 

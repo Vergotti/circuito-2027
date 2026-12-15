@@ -889,3 +889,27 @@ div.row .meta{line-height:1.45;margin-top:2px}
 .monitor .rk-milhao li{align-items:flex-start}
 .monitor .rk-milhao .nome small{display:block;margin:3px 0 0;font-weight:400;font-size:12.5px;white-space:normal}
 
+/* Revisão 9 da 4.4: boxes de abertura do Explore (/feiras/) e do Conheça (/conheca/) num mesmo sistema
+   tipográfico; escopo restrito aos dois boxes (o card da homepage não muda) */
+.agenda .agenda-card,.capa-grid .destaque-card{background:var(--azul);padding:26px 26px 22px;border-top:6px solid var(--vermelho)}
+.agenda .agenda-card h2{font-size:39px;line-height:1.04;margin:0 0 12px}
+.agenda .agenda-card .period{font-family:var(--dados);font-weight:700;font-size:13.5px;letter-spacing:.04em;color:var(--vermelho-texto);margin:0 0 12px}
+.agenda .agenda-card .count,.capa-grid .destaque-card .count-lojas{margin:0 0 20px;font-size:inherit;line-height:1}
+.agenda .agenda-card .count b,.capa-grid .destaque-card .count-lojas b{display:flex;align-items:baseline;gap:10px;font-family:var(--titulo);font-weight:400;font-size:56px;line-height:1;margin:0 0 10px}
+.agenda .agenda-card .count b span,.capa-grid .destaque-card .count-lojas b span{font-size:26px;text-transform:uppercase}
+.agenda .agenda-card .count .linha,.capa-grid .destaque-card .count-lojas .linha{display:block;font-family:var(--dados);font-size:12.5px;font-weight:400;letter-spacing:.1em;text-transform:uppercase;color:var(--escuro);line-height:1.6}
+.agenda .agenda-links,.capa-grid .cat-links{margin-top:20px}
+.agenda .agenda-links a,.capa-grid .cat-links a{font-size:14.5px;padding:12px 2px;min-height:48px}
+@media (max-width:680px){
+  .agenda .agenda-card,.capa-grid .destaque-card{padding:22px 20px 18px}
+  .agenda .agenda-card h2{font-size:34px}
+  .agenda .agenda-card .count b,.capa-grid .destaque-card .count-lojas b{font-size:48px}
+  .agenda .agenda-card .count b span,.capa-grid .destaque-card .count-lojas b span{font-size:23px}
+  /* Monitor: navegação interna mais compacta */
+  .dashnav{padding:6px 14px 6px;gap:0 12px}
+  .dashnav .lab{margin:2px 0 0}
+  .dashnav>a{min-height:36px;padding:3px 0}
+  /* Monitor: legenda de físicas × online com os dois itens próximos */
+  .monitor .prop-leg2{flex-direction:column;align-items:flex-start;gap:10px}
+}
+
