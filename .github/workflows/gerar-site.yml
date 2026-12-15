@@ -29,6 +29,8 @@ concurrency:
 jobs:
   gerar:
     runs-on: ubuntu-latest
+    outputs:
+      leia_retidas: ${{ steps.site.outputs.leia_retidas }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -37,9 +39,13 @@ jobs:
       - name: Instalar dependências
         run: pip install --quiet -r requirements.txt
       - name: Gerar o site e fazer a varredura de segurança
+        id: site
         env:
           GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
+          EDITORIAL_SHEET_ID: ${{ secrets.EDITORIAL_SHEET_ID }}
+          LEIA_FOLDER_ID: ${{ secrets.LEIA_FOLDER_ID }}
+          LEIA_PROVA: sim  # prova de conceito da 5.2: aceita matéria sem capinha ou sem data; não copiar para produção
           BASE_PATH: /circuito-2027/
           SAIDA: _site
           LOG_ARQUIVO: ${{ runner.temp }}/gerar.log
@@ -65,3 +71,15 @@ jobs:
       - name: Publicar no GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v5
+
+  # O site já foi publicado quando este passo roda. Ele só fica vermelho para o GitHub avisar por e-mail.
+  avisar_leia:
+    name: "Leia: há matéria com pendência (o site foi publicado)"
+    needs: [gerar, publicar]
+    if: needs.gerar.outputs.leia_retidas != '' && needs.gerar.outputs.leia_retidas != '0'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: |
+          echo "O site foi publicado. Há pendência no Leia: veja o item Leia no resumo desta execução."
+          exit 1
