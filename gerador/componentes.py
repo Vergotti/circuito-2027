@@ -219,6 +219,11 @@ def barras(id_bloco, linhas, total, passo=None, inicial=10, rotulo_uf=False):
         itens.append(f'<div class="barrow"{oculto}><span class="lab">{e(rotulo)}{f"<small>{e(sub)}</small>" if sub else ""}</span>'
                      f'<span class="bar" aria-hidden="true"><i style="width:{valor / maximo * 100:.1f}%"></i></span>'
                      f'<span class="val"><b>{valor}</b><small>{pct}</small></span></div>')
+    # Linhas de medida (revisão 6 da 4.4): os três rótulos mais longos do conjunto completo, invisíveis, para que a
+    # coluna de nomes no celular tenha a largura do maior nome também depois de VER MAIS. Ocultas no desktop.
+    for rotulo, sub, valor in sorted(linhas, key=lambda x: len(x[0]), reverse=True)[:3]:
+        itens.append(f'<div class="barrow sizer" aria-hidden="true"><span class="lab">{e(rotulo)}</span><span class="bar"></span>'
+                     f'<span class="val"><b>{max(v for _, _, v in linhas)}</b><small>100,0%</small></span></div>')
     botao = ""
     if len(linhas) > inicial:
         botao = (f'<div class="ver-mais-row"><button class="ver-mais" type="button" aria-expanded="false" aria-controls="{id_bloco}" '

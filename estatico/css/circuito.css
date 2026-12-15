@@ -838,3 +838,46 @@ div.row .meta{line-height:1.45;margin-top:2px}
 .mapa-legenda-sobre i{flex:none}
 .mapa .leaflet-bottom.leaflet-left .mapa-legenda-sobre{margin:0 0 10px 10px}
 @media (max-width:680px){.mapa .leaflet-bottom.leaflet-left .mapa-legenda-sobre{margin-bottom:22px}}
+
+/* Revisão 6 da 4.4: data de atualização toda em vermelho; Monitor no celular */
+.atualizado .val{color:var(--vermelho-texto)}
+.barrow.sizer{display:none}
+.monitor .rk-end .nome small .m{display:none}
+@media (max-width:680px){
+  /* navegação interna: rótulo, grade de duas colunas, busca em toda a largura */
+  .dashnav{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding:10px 14px 12px}
+  .dashnav .lab{grid-column:1/-1;margin:2px 0 2px}
+  .dashnav>a{padding:8px 0;min-height:44px}
+  .dashnav .mini-search{grid-column:1/-1;margin:8px 0 0;width:auto}
+  /* filtros do mapa principal: duas colunas de botões iguais, Perto de mim em toda a largura */
+  .monitor .mapa-barra{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .monitor .mapa-barra .rot{grid-column:1/-1}
+  .monitor .mapa-barra .m-filtro{width:100%;padding:6px 8px}
+  .monitor .mapa-barra .m-perto{grid-column:1/-1;width:100%;margin:0}
+  .monitor .mapa-subfiltros{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .monitor .mapa-subfiltros[hidden]{display:none}
+  .monitor .m-sub{width:100%;justify-content:space-between;padding:6px 10px}
+  /* barras: nome em uma linha, coluna do tamanho do maior nome do conjunto, barras alinhadas */
+  .monitor .barras{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;column-gap:10px;align-items:center}
+  .monitor .barrow{display:contents}
+  .monitor .barrow[hidden]{display:none}
+  .monitor .barrow .lab{white-space:nowrap;padding:5px 0;font-size:12.5px}
+  .monitor .barrow .bar{display:block}
+  .monitor .barrow.sizer{display:contents}
+  .monitor .barrow.sizer>span{visibility:hidden;height:0;padding:0;margin:0;overflow:hidden}
+  /* lojas por milhão: posição, estado e valor */
+  .monitor .rk-milhao .nome small,.monitor .rk-milhao .val small{display:none}
+  /* endereços com mais lojas: nome em destaque, município e UF abaixo, valor à direita */
+  .monitor .viz-end .viz-sub{display:none}
+  .monitor .rk-end li{align-items:flex-start}
+  .monitor .rk-end .nome small{display:block;margin:3px 0 0;font-weight:400;font-size:12.5px}
+  .monitor .rk-end .nome small .d{display:none}
+  .monitor .rk-end .nome small .m{display:inline}
+  .monitor .rk-end .val small{display:none}
+}
+
+.monitor .ver-tabela{max-width:100%;overflow-x:auto}
+@media (max-width:360px){.monitor .ver-tabela table{font-size:11.5px}.monitor .ver-tabela th{letter-spacing:.04em}}
+@media (max-width:680px){.monitor .dash{grid-template-columns:minmax(0,1fr)}.monitor .dash>.s6,.monitor .dash>.s12,.monitor .dash>.catalogo-band{grid-column:1/-1}}
+@media (max-width:374px){.monitor .mapa-barra .m-filtro,.monitor .mapa-barra .m-perto{font-size:11px;letter-spacing:.03em;padding:6px 4px}.monitor .m-sub{font-size:10.5px;letter-spacing:.03em;padding:6px 7px}.dashnav>a{font-size:12.5px;letter-spacing:0}}
+@media (max-width:389px){.monitor .m-sub{font-size:10.5px;letter-spacing:.03em;padding:6px 7px}}

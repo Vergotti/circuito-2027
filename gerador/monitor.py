@@ -216,9 +216,9 @@ def viz(base, ind, titulo, sub, corpo, cls="s6", ident="", link=True):
     return f'<article class="viz {cls}"{a}><div class="viz-head"><div class="vh-txt"><h4>{e(titulo)}</h4>{s}</div>{lk}</div>{corpo}</article>'
 
 
-def ranklist(itens):
-    return '<ol class="ranklist">' + "".join(
-        f'<li><span class="pos">{p:02d}</span><span class="nome">{nome}{f"<small>· {sub}</small>" if sub else ""}</span><span class="val">{val}</span></li>'
+def ranklist(itens, cls="", ponto=True):
+    return f'<ol class="ranklist{(" " + cls) if cls else ""}">' + "".join(
+        f'<li><span class="pos">{p:02d}</span><span class="nome">{nome}{f"<small>{'· ' if ponto else ''}{sub}</small>" if sub else ""}</span><span class="val">{val}</span></li>'
         for p, nome, sub, val in itens) + "</ol>"
 
 
@@ -274,9 +274,9 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
         return c.barras(f"barras-{k}-cidade", linhas, tot, passo=10) + t
 
     milhao10 = ate_posicao(d["milhao"], lambda m: m["taxa"], 10)
-    milhao_html = ranklist([(p, e(m["nome"]), f'{fmt(m["lojas"])} {"loja" if m["lojas"] == 1 else "lojas"}', f'{fmt(m["taxa"], 2)} <small>lojas/milhão</small>') for p, m in milhao10])
+    milhao_html = ranklist([(p, e(m["nome"]), f'{fmt(m["lojas"])} {"loja" if m["lojas"] == 1 else "lojas"}', f'{fmt(m["taxa"], 2)} <small>lojas/milhão</small>') for p, m in milhao10], "rk-milhao")
     end10 = ate_posicao(d["enderecos"], lambda g: g["n"], 10)
-    end_html = ranklist([(p, e(g["endereco"]), e(f'{g["cidade"]}/{g["uf"]}'), f'{g["n"]} <small>lojas</small>') for p, g in end10]) + tabela(
+    end_html = ranklist([(p, e(g["endereco"]), f'<span class="d">· {e(g["cidade"])}/{e(g["uf"])}</span><span class="m">{e(g["cidade"])} · {e(g["uf"])}</span>', f'{g["n"]} <small>lojas</small>') for p, g in end10], "rk-end", ponto=False) + tabela(
         "Endereços com mais lojas", ["Posição", "Endereço", "Município", "Lojas"],
         [[f"{p:02d}", e(g["endereco"]), e(f'{g["cidade"]}/{g["uf"]}'), fmt(g["n"])] for p, g in end10])
     milhao_tab = tabela("Lojas por milhão de habitantes", ["Posição", "Unidade da Federação", "Lojas físicas", "Lojas por milhão"],
@@ -353,7 +353,7 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
 {viz(base, "lojas-uf", "Lojas por estado", "Lojas físicas mapeadas", barras_uf("lojas"), "s6 grupo", "bloco-lojas")}
 {viz(base, "lojas-cidade", "Lojas por cidade", "Lojas físicas mapeadas", barras_mun("lojas"), "s6 grupo")}
 {viz(base, "lojas-milhao", "Lojas por milhão de habitantes", "Lojas físicas por milhão de habitantes", milhao_html + milhao_tab, "s6")}
-{viz(base, "enderecos", "Endereços com mais lojas", "Lojas no mesmo endereço", end_html, "s6")}
+{viz(base, "enderecos", "Endereços com mais lojas", "Lojas no mesmo endereço", end_html, "s6 viz-end")}
 {viz(base, "feiras-uf", "Feiras por estado", "Feiras cadastradas", barras_uf("feiras"), "s6 grupo", "bloco-feiras")}
 {viz(base, "feiras-cidade", "Feiras por cidade", "Feiras cadastradas", barras_mun("feiras"), "s6 grupo")}
 {viz(base, "fisicas-online", "Lojas físicas × online", f"Participação no total de {fmt(tot_lojas)} lojas mapeadas", comp, "s12 grupo", "bloco-comparativas")}
