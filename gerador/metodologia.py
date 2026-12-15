@@ -1,4 +1,4 @@
-"""Monitor · Fontes e metodologia (/monitor/metodologia/), operação 4.5, revisão 1.
+"""Monitor · Fontes e metodologia (/monitor/metodologia/), operação 4.5, revisão 2 (emendas editoriais de Marco).
 
 Página institucional em uma coluna editorial. Cada afirmação corresponde a um procedimento do gerador:
 - contagens, municípios e UFs: monitor.calcular e gerar.enriquecer (código IBGE por UF e nome normalizado);
@@ -36,11 +36,13 @@ def gerar(base, gravar, d, dados_em, data_texto, definicoes_bares):
     bares = "".join(f"<dt>{e(rot)}</dt><dd>{e(txt)}</dd>" for rot, _, txt in definicoes_bares)
 
     sobre = f"""<p class="met-lead">O Circuito do Vinil BR é um levantamento independente da cultura do vinil físico no Brasil. Reúne, em uma base própria, feiras de discos, lojas físicas e online, bares de escuta, organizadores, leilões e fabricantes de todo o território nacional.</p>
+<p>O mapeamento tem como objetivo identificar, documentar e dar visibilidade à cultura do vinil no Brasil, contribuindo para a compreensão de sua abrangência territorial, diversidade e dinâmica.</p>
 <p>O trabalho é contínuo. Os registros resultam de pesquisa e verificação manual permanentes, e a base muda sempre que novos lugares e eventos são identificados ou que alguma informação é corrigida.</p>
 <p>O Monitor apresenta os indicadores calculados a partir dessa base em quatro categorias: feiras, lojas físicas, lojas online e bares de escuta. Organizadores, leilões e fabricantes aparecem no <a href="{base}mapa/">Mapa do Circuito</a> e na seção <a href="{base}conheca/">Conheça</a>, mas não entram nos indicadores.</p>"""
 
     fontes = f"""<h3>Fonte primária</h3>
 <p>A base de dados do Circuito do Vinil BR, mantida pela redação, é a origem de todos os registros e de todas as contagens do Monitor. A base não é publicada: o site exibe apenas os campos autorizados para divulgação, e dados de contato de uso interno nunca chegam às páginas.</p>
+<p>As informações são reunidas por meio de pesquisa contínua, consulta a sites e redes sociais de estabelecimentos e organizadores de eventos, além de contribuições da comunidade e dos próprios responsáveis pelas iniciativas mapeadas.</p>
 <h3>Fontes externas</h3>
 {_dl([
         ("População", f'{pop}. Usada no indicador de lojas físicas por milhão de habitantes. {_ext("https://www.ibge.gov.br/estatisticas/sociais/populacao/9103-estimativas-de-populacao.html", "Estimativas da População no site do IBGE")}'),
@@ -83,7 +85,6 @@ def gerar(base, gravar, d, dados_em, data_texto, definicoes_bares):
 
     atualizacao = f"""<p class="met-lead">O mapeamento é dinâmico. A base recebe novos registros e correções continuamente, e o Monitor acompanha essas mudanças.</p>
 <p>O site é gerado automaticamente todos os dias a partir da base, sem edição manual dos números. A data de <b>Dados atualizados</b>, no alto do Monitor, indica a última vez em que algum número publicado mudou. Se uma geração não altera nenhum número, a data anterior é mantida. Hoje ela é <span class="met-data">{data_texto}</span>.</p>
-<p>A cada geração, verificações automáticas conferem unidades da Federação, municípios, datas e coordenadas. Se o total de alguma categoria cair de forma anormal em relação à versão anterior, a atualização é suspensa até a conferência.</p>
 <h3>Limitações</h3>
 <ul class="met-lista">
 <li>O levantamento representa o universo identificado e mapeado pelo Circuito do Vinil BR. Não é um censo oficial do mercado brasileiro de vinil.</li>
@@ -97,8 +98,7 @@ def gerar(base, gravar, d, dados_em, data_texto, definicoes_bares):
 <h3>Referência completa</h3>
 <p class="met-cita">CIRCUITO DO VINIL BR. <i>Monitor</i>. Disponível em: circuitodovinil.com.br/monitor. Acesso em: [data da consulta].</p>
 <h3>Crédito em gráficos e publicações</h3>
-<p class="met-cita">Fonte: Monitor do Circuito do Vinil BR (circuitodovinil.com.br), dados consultados em [data].</p>
-<p>O uso da base inteira, ou de parte significativa dela, por outros sites ou aplicativos requer autorização prévia do Circuito.</p>"""
+<p class="met-cita">Fonte: Monitor do Circuito do Vinil BR (circuitodovinil.com.br), dados consultados em [data].</p>"""
 
     blocos = [("sobre", "01", "Sobre o mapeamento", sobre), ("fontes", "02", "Fontes dos dados", fontes),
               ("criterios", "03", "Critérios metodológicos", criterios), ("atualizacao", "04", "Atualização e limitações", atualizacao),
@@ -108,7 +108,7 @@ def gerar(base, gravar, d, dados_em, data_texto, definicoes_bares):
     corpo = f"""<div class="metodo">
 <section class="limite pagina-explore met-cabeca">{c.trilha(base, [("Início", ""), ("Monitor", "monitor/"), ("Fontes e metodologia", None)])}
 <div class="page-head met-head"><div><p class="kicker">MONITOR</p><h1>Fontes e metodologia</h1></div>
-<p class="desc">O Circuito do Vinil BR publica seus dados com transparência sobre a origem, o tratamento e os limites de cada número. Esta página reúne as fontes e os critérios que sustentam o Monitor, aplicados da mesma forma a cada atualização.</p></div>
+<p class="desc">Esta página reúne as fontes e os critérios metodológicos utilizados na produção dos dados do Monitor, garantindo transparência sobre a origem, o tratamento e os limites das informações.</p></div>
 <nav class="met-sumario" aria-label="Nesta página"><ol>{sumario}</ol></nav></section>
 <div class="limite met-corpo">
 {"".join(_bloco(*b) for b in blocos)}
