@@ -306,6 +306,7 @@ def main():
     if os.path.isdir(saida):
         shutil.rmtree(saida)
     shutil.copytree(os.path.join(RAIZ, "estatico"), os.path.join(saida, "estatico"))
+    shutil.copy(os.path.join(RAIZ, "estatico", "img", "favicon.ico"), os.path.join(saida, "favicon.ico"))  # endereço padrão dos navegadores
     os.makedirs(os.path.join(saida, "dados"), exist_ok=True)
     teste = base_path != "/"
     # Lista de municípios com registro, para o painel de cidade (dado agregado, sem registro individual)

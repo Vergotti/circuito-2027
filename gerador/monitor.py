@@ -130,7 +130,7 @@ def calcular(registros, tabela_ibge, raiz):
         k = ch[0] + "|" + cidade.lower()
         g = grupos.setdefault(k, {"endereco": ch[1], "cidade": cidade, "uf": uf, "n": 0})
         g["n"] += 1
-    enderecos = sorted((g for g in grupos.values() if g["n"] >= 2), key=lambda g: (-g["n"], chave_nome(g["endereco"])))
+    enderecos = sorted((g for g in grupos.values() if g["n"] >= 2), key=lambda g: (-g["n"], chave_nome(g["endereco"]), chave_nome(g["cidade"]), g["uf"]))
 
     fis, onl = placar["lojas"]["n"], placar["online"]["n"]
 
@@ -280,7 +280,8 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
 
     milhao10 = ate_posicao(d["milhao"], lambda m: m["taxa"], 10)
     milhao_html = ranklist([(p, e(m["nome"]), f'{fmt(m["lojas"])} {"loja" if m["lojas"] == 1 else "lojas"}', f'{fmt(m["taxa"], 2)} lojas/milhão') for p, m in milhao10], "rk-milhao", ponto=False)
-    end10 = ate_posicao(d["enderecos"], lambda g: g["n"], 10)
+    # Os dez primeiros, numerados de 01 a 10, sem posição repetida; no empate, ordem alfabética (a lista já vem assim ordenada).
+    end10 = list(enumerate(d["enderecos"][:10], 1))
     end_html = ranklist([(p, e(g["endereco"]), f'{e(g["cidade"])} · {e(g["uf"])}', f'{g["n"]} lojas') for p, g in end10], "rk-end", ponto=False) + sem_tabela(
         "Endereços com mais lojas", ["Posição", "Endereço", "Município", "Lojas"],
         [[f"{p:02d}", e(g["endereco"]), e(f'{g["cidade"]}/{g["uf"]}'), fmt(g["n"])] for p, g in end10])
@@ -358,12 +359,12 @@ def gerar(registros, tabela_ibge, raiz, base, saida, gravar, anterior, agora):
 {viz(base, "lojas-milhao", "Lojas por milhão de habitantes", "", prop_map, "s6")}
 {viz(base, "lojas-uf", "Lojas por estado", "Lojas físicas mapeadas", barras_uf("lojas"), "s6 grupo", "bloco-lojas")}
 {viz(base, "lojas-cidade", "Lojas por cidade", "Lojas físicas mapeadas", barras_mun("lojas"), "s6 grupo")}
-{viz(base, "lojas-milhao", "Lojas por milhão de habitantes", "Lojas físicas por milhão de habitantes", milhao_html + milhao_tab, "s6")}
-{viz(base, "enderecos", "Endereços com mais lojas", "", end_html, "s6 viz-end")}
-{viz(base, "feiras-uf", "Feiras por estado", "Feiras cadastradas", barras_uf("feiras"), "s6 grupo", "bloco-feiras")}
-{viz(base, "feiras-cidade", "Feiras por cidade", "Feiras cadastradas", barras_mun("feiras"), "s6 grupo")}
+{viz(base, "lojas-milhao", "Lojas por milhão de habitantes", "Estados com maior concentração de lojas físicas mapeadas em relação à população", milhao_html + milhao_tab, "s6")}
+{viz(base, "enderecos", "Endereços com mais lojas", "Endereços que concentram mais de uma loja de discos, como galerias e centros comerciais", end_html, "s6 viz-end")}
+{viz(base, "feiras-uf", "Feiras por estado", "Distribuição das feiras mapeadas", barras_uf("feiras"), "s6 grupo", "bloco-feiras")}
+{viz(base, "feiras-cidade", "Feiras por cidade", "Distribuição das feiras mapeadas", barras_mun("feiras"), "s6 grupo")}
 {viz(base, "fisicas-online", "Lojas físicas × online", f"Participação no total de {fmt(tot_lojas)} lojas mapeadas", comp, "s12 grupo", "bloco-comparativas")}
-{viz(base, "dispersao", "Lojas × feiras por estado", "", scatter, "s12")}
+{viz(base, "dispersao", "Lojas × feiras por estado", "Cada ponto representa um estado. Quanto mais à direita, maior o número de lojas. Quanto mais acima, maior o número de feiras. Escalas ajustadas para melhor distribuição visual.", scatter, "s12")}
 {viz(base, "rankings", "Top 5 por categoria", "", rank, "s12")}
 <section class="catalogo-band" aria-label="Fontes e metodologia"><div class="acessos acessos-um">
 <a href="{base}monitor/metodologia/"><span>Fontes e metodologia</span><span class="seta" aria-hidden="true">→</span></a></div></section>

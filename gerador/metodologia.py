@@ -81,7 +81,7 @@ def gerar(base, gravar, d, dados_em, data_texto, definicoes_bares):
     ])}
 <h3>Ordenação dos rankings</h3>
 <p>Os rankings seguem a ordem decrescente do valor. Valores iguais dividem a mesma posição, e a posição seguinte pula os números ocupados pelo empate: 1, 2, 2, 4. Dentro de um empate, a ordem é alfabética. As listas abrem com as dez primeiras posições e se completam em <b>Ver mais</b>.</p>
-<p>O <b>Top 5 por categoria</b> mostra exatamente cinco nomes, numerados de 01 a 05, sem posições compartilhadas. Quando há empate na quinta posição, a ordem alfabética define quem aparece.</p>"""
+<p>O <b>Top 5 por categoria</b> mostra exatamente cinco nomes, numerados de 01 a 05, sem posições compartilhadas. Quando há empate na quinta posição, a ordem alfabética define quem aparece. O ranking <b>Endereços com mais lojas</b> segue a mesma regra, com dez endereços, numerados de 01 a 10.</p>"""
 
     atualizacao = f"""<p class="met-lead">O mapeamento é dinâmico. A base recebe novos registros e correções continuamente, e o Monitor acompanha essas mudanças.</p>
 <p>O site é gerado automaticamente todos os dias a partir da base, sem edição manual dos números. A data de <b>Dados atualizados</b>, no alto do Monitor, indica a última vez em que algum número publicado mudou. Se uma geração não altera nenhum número, a data anterior é mantida. Hoje ela é <span class="met-data">{data_texto}</span>.</p>

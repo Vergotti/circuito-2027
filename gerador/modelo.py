@@ -73,7 +73,9 @@ def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=F
 <link rel="preload" href="{base}estatico/fontes/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{base}estatico/fontes/dmsans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{base}estatico/css/circuito.css?v={versao('css/circuito.css')}">
-<link rel="icon" href="{base}estatico/img/favicon.png" type="image/png">
+<link rel="icon" href="{base}estatico/img/favicon.ico?v={versao('img/favicon.ico')}" sizes="16x16 32x32 48x48" type="image/x-icon">
+<link rel="icon" href="{base}estatico/img/favicon.png?v={versao('img/favicon.png')}" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="{base}estatico/img/apple-touch-icon.png?v={versao('img/apple-touch-icon.png')}">
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
