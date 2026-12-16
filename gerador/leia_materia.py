@@ -48,6 +48,7 @@ AVISOS = {
     "A08": "link para um infográfico antigo, que não existe no site novo",
     "A09": "posição de destaque repetida",
     "A10": "título ou linha fina sem margem lateral, encosta na borda da tela (usar ed-ampla, ed-intermediaria ou ed-leitura)",
+    "A11": "destaque marcado em linha que não está Publicada, ignorado",
 }
 
 PROIBIDOS = ["iframe", "frame", "object", "embed", "form", "base", "applet", "portal", "template"]

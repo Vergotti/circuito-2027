@@ -245,7 +245,8 @@ def gerar(base, saida, site, anterior, raiz, log, local=None, proibidos=(), text
     baixar = baixar or _baixador()
     teste = base != "/"
     prova = prova and teste
-    res = {"enderecos": {}, "retidas": 0, "privados": set(), "resumo_md": "", "materias": []}
+    res = {"enderecos": {}, "retidas": 0, "privados": set(), "resumo_md": "", "materias": [], "lida": False,
+           "destaques": {s: n for n, s in enumerate(((anterior or {}).get("leia") or {}).get("capa") or [], start=1)}}
     linhas_rel, materias, retidas = [], [], 0
 
     def recuperar_ou_avisar(slug, onde):
@@ -279,6 +280,12 @@ def gerar(base, saida, site, anterior, raiz, log, local=None, proibidos=(), text
                 recuperar_ou_avisar(slug, "matéria já publicada")
         contagem = None
     else:
+        res["lida"] = True
+        # Posições 1 a 3 da planilha. Com a planilha fora do ar, valem as da última capa publicada.
+        res["destaques"] = {r["Slug"]: int(r["Destaque LEIA"]) for r in reversed(fonte.linhas)
+                            if r["Status"] == "Publicado" and r["Destaque LEIA"] in ("1", "2", "3")}
+        linhas_rel += [f"linha {r['_linha']} · aviso A11 · Destaque LEIA · {lm.AVISOS['A11']}" for r in fonte.linhas
+                       if r["Destaque LEIA"] and r["Status"] in ("Rascunho", "Arquivado")]
         achados = lf.conferir(fonte.linhas, fonte.materias, fonte.repetidas)
         contagem = {s: sum(r["Status"] == s for r in fonte.linhas) for s in lf.STATUS}
         ids_site = ids_da_moldura(base)

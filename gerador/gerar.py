@@ -545,6 +545,12 @@ def main():
     leia = leia_paginas.gerar(base_path, saida, site_publicado, anterior, RAIZ, log, local=args.leia, proibidos=protegidos,
                               textos_planilha=textos_mae, prova=os.environ.get("LEIA_PROVA", "") == "sim")
     resumo["leia"] = {"enderecos": leia["enderecos"]}
+    # Operação 5.4: capa do Leia, montada com o que está no ar e com as posições da planilha editorial.
+    import leia_capa
+    capa = leia_capa.gerar(base_path, saida, site_publicado, leia, log)
+    resumo["leia"]["capa"] = capa["destaques"]
+    leia["retidas"] += 0 if capa["ok"] else 1
+    leia["resumo_md"] += capa["resumo_md"]
     # Operação 5.3: página de pré-visualização. Não recebe nada do cadastro; usa só o que já está publicado.
     import leia_previa
     leia_previa.gerar(base_path, saida, site_publicado, RAIZ, leia["materias"], log, prova=os.environ.get("LEIA_PROVA", "") == "sim")
