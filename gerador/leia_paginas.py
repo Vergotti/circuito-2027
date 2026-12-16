@@ -90,12 +90,18 @@ def cabeca(m, base, site):
             + (f'\n<script src="{raiz}materia.js?v={_h(m["js"])}" defer></script>' if m["js"] else ""))
 
 
-def cartao(base, m):
+# Largura das imagens de "Leia também", conforme o número de relacionadas (1, 2 ou 3). Orienta o navegador na escolha do arquivo
+# e não muda o desenho: com uma ou duas, a imagem chega a 663 px; com três, a 431 px. A folga de 680 px atende telas de alta densidade.
+TAMANHOS_RELACIONADAS = {1: "(max-width:760px) 100vw, 680px", 2: "(max-width:760px) 100vw, (max-width:1200px) 50vw, 680px",
+                         3: "(max-width:760px) 100vw, 440px"}
+
+
+def cartao(base, m, quantas):
     reg, raiz = m["reg"], f"{base}leia/{m['slug']}/"
     img = ""
     if "capa-480.webp" in m["arquivos"]:
         img = (f'<img src="{raiz}capa-960.webp" srcset="{raiz}capa-480.webp 480w, {raiz}capa-960.webp 960w, {raiz}capa-1920.webp 1920w" '
-               'sizes="(max-width:760px) 100vw, 440px" width="960" height="540" alt="" loading="lazy" decoding="async">')
+               f'sizes="{TAMANHOS_RELACIONADAS[quantas]}" width="960" height="540" alt="" loading="lazy" decoding="async">')
     return (f'<a class="lm-cartao" href="{raiz}">{img}<span class="lm-secao">{e(reg["Seção"])}</span>'
             f'<b>{e(reg["Título"])}</b><span class="lm-fina">{e(reg["Linha fina"])}</span></a>')
 
@@ -115,7 +121,7 @@ def corpo(m, base, todas):
     bloco = ""
     if rel:
         bloco = ('<section class="lm-rel" aria-labelledby="lm-relacionadas"><h2 id="lm-relacionadas">Leia também</h2>'
-                 f'<div class="lm-grade n{len(rel)}">{"".join(cartao(base, r) for r in rel)}</div></section>')
+                 f'<div class="lm-grade n{len(rel)}">{"".join(cartao(base, r, len(rel)) for r in rel)}</div></section>')
     return (f'<div class="lm lm-topo">{c.trilha(base, [("Início", ""), ("Leia", "leia/"), (reg["Seção"], rota), (reg["Título"], None)])}'
             f'<div class="lm-dados"><a class="lm-secao" href="{base}{rota}">{e(reg["Seção"])}</a>{"".join(datas)}</div></div>\n'
             f'{m["conteudo"]}\n<p id="lm-nova-aba" hidden>Abre em nova aba</p>\n'
