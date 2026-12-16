@@ -12,7 +12,7 @@ Devolve dois conjuntos separados:
 import json
 import os
 
-from config import ALLOWLIST
+from config import ALLOWLIST, LEGADO_LEIA
 
 ESCOPO = ["https://www.googleapis.com/auth/spreadsheets.readonly"]
 # Letra da coluna de cada campo autorizado, por aba (para o relatório de pendências citar linha e coluna).
@@ -81,7 +81,8 @@ def ler(xlsx=None):
         permitidas = cfg["publicar"] + cfg["calculo"]
         idx = {c: i for i, c in enumerate(cab) if c}
         COLUNAS[aba] = {c: _letra(idx[c]) for c in permitidas if c in idx}
-        ausentes += [f"{aba}: {c}" for c in permitidas if c not in idx]
+        if aba not in LEGADO_LEIA:
+            ausentes += [f"{aba}: {c}" for c in permitidas if c not in idx]
         fora = [i for i, c in enumerate(cab) if c not in permitidas]
         lista = []
         for n, celulas in linhas:
@@ -91,7 +92,7 @@ def ler(xlsx=None):
             lista.append({"_linha": n, **{c: celulas[idx[c]].strip() for c in permitidas if c in idx}})
             protegidos.update(celulas[i].strip() for i in fora)
         registros[aba] = lista
-    faltam_abas = [a for a in ALLOWLIST if a not in brutos]
+    faltam_abas = [a for a in ALLOWLIST if a not in brutos and a not in LEGADO_LEIA]
     # Valores protegidos que também existem em colunas permitidas não são segredo: saem da conferência.
     permitidos = {v for lista in registros.values() for r in lista for k, v in r.items() if k != "_linha"}
     protegidos = {v for v in protegidos if len(v) >= 6 and v not in permitidos}

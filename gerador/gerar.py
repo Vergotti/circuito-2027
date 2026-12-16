@@ -22,7 +22,7 @@ import sys
 import unicodedata
 
 sys.path.insert(0, os.path.dirname(__file__))
-from config import ALLOWLIST, ROTULOS  # noqa: E402
+from config import ALLOWLIST, LEGADO_LEIA, ROTULOS  # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FUSO = datetime.timezone(datetime.timedelta(hours=-3))
@@ -222,6 +222,8 @@ def main():
     agora = datetime.datetime.now(FUSO)
     resumo = {"gerado_em": agora.isoformat(timespec="minutes"), "gerado_em_texto": agora.strftime("%d/%m/%Y, %Hh%M"), "abas": {}}
     for aba, lista in registros.items():
+        if aba in LEGADO_LEIA:
+            continue
         cfg = ALLOWLIST[aba]
         tem_mun = "uf" in cfg
         resumo["abas"][aba] = {
@@ -233,7 +235,7 @@ def main():
 
     log("3. Relatório de pendências e trava de queda anormal")
     import pendencias
-    achados = pendencias.auditar(registros, tabela_mun, norm, agora.date())
+    achados = pendencias.auditar({a: l for a, l in registros.items() if a not in LEGADO_LEIA}, tabela_mun, norm, agora.date())
     niveis = {"Bloqueante": 0, "Alerta": 0, "Informativo": 0}
     for cod, aba, linha, coluna in achados:
         niveis[pendencias.MOTIVOS[cod][0]] += 1
@@ -272,7 +274,7 @@ def main():
         md.append(f"Comparação realizada com o site publicado (gerado em {data_anterior}). Limite: queda de 10% em categorias com 10 registros ou mais.\n\n")
         md.append("| Categoria | Publicado | Agora | Variação | Situação |\n| --- | ---: | ---: | ---: | --- |\n")
         travadas = {a for a, _, _ in quedas}
-        todas = list(resumo["abas"]) + [a for a in anterior.get("abas", {}) if a not in resumo["abas"]]
+        todas = list(resumo["abas"]) + [a for a in anterior.get("abas", {}) if a not in resumo["abas"] and a not in LEGADO_LEIA]
         for aba in todas:
             antes = (anterior.get("abas", {}).get(aba) or {}).get("registros")
             agora_n = resumo["abas"].get(aba, {}).get("registros", 0)
@@ -442,16 +444,36 @@ def main():
         log("   BLOQUEADO: listagem do Conheça diferente do número de linhas da aba.")
         return 5
 
+    # Operações 5.2, 5.4 e 5.5: Leia (matérias, capa, seções e Acervo). Vem antes da busca e da homepage, que usam o que está
+    # no ar. Erro no Leia nunca impede a publicação do restante do site.
+    import leia_capa
+    import leia_paginas
+    import leia_secoes
+    site_publicado = (site_url or "https://circuitodovinil.com.br/").rstrip("/") + "/"
+    textos_mae = [v for lista in registros.values() for r in lista for k, v in r.items() if isinstance(v, str) and len(v) >= 20]
+    leia = leia_paginas.gerar(base_path, saida, site_publicado, anterior, RAIZ, log, local=args.leia, proibidos=protegidos,
+                              textos_planilha=textos_mae, prova=os.environ.get("LEIA_PROVA", "") == "sim", liberada=liberada)
+    capa = leia_capa.gerar(base_path, saida, site_publicado, leia, log)
+    secoes = leia_secoes.gerar(base_path, saida, site_publicado, leia, log)
+    resumo["leia"] = {"enderecos": leia["enderecos"], "capa": capa["destaques"], "secoes": secoes["destaques"]}
+    for parte in (capa, secoes):
+        leia["retidas"] += 0 if parte["ok"] else 1
+        leia["resumo_md"] += parte["resumo_md"]
+    leia_no_ar = [m for m in leia["materias"] if not m.get("orfa")]
+
     # Operação 4.1: busca global
     import busca
-    cont_b = busca.gerar(registros, datetime.datetime.now(FUSO).date(), base_path, saida, gravar)
+    cont_b = busca.gerar(registros, datetime.datetime.now(FUSO).date(), base_path, saida, gravar, leia=leia_no_ar)
     paginas += 1
     esperado = sum(cont_b["por_aba"].values())
-    ok_b = cont_b["indice"] == esperado == sum(len(registros[a]) for a in cont_b["por_aba"])
-    log(f"   Busca global: {cont_b['indice']} registros no índice ({esperado} esperados)")
+    ok_b = cont_b["indice"] - cont_b["leia"] == esperado == sum(len(registros[a]) for a in cont_b["por_aba"])
+    log(f"   Busca global: {cont_b['indice']} registros no índice ({esperado} do mapeamento e {cont_b['leia']} do Leia)")
+    if secoes["ok"] and not cont_b["leia"] == secoes["acervo"] == sum(secoes["por_secao"].values()):
+        leia["retidas"] += 1
+        log("   Leia: DIVERGÊNCIA entre busca, Acervo e seções")
     if resumo_md_f:
         with open(resumo_md_f, "a", encoding="utf-8") as f:
-            f.write(f"## Busca global\n\n{cont_b['indice']} registros no índice, {esperado} nas sete categorias. "
+            f.write(f"## Busca global\n\n{cont_b['indice']} registros no índice: {esperado} nas sete categorias do mapeamento e {cont_b['leia']} do Leia. "
                     + ("**Todos os registros pesquisáveis.**\n\n" if ok_b else "**DIVERGÊNCIA no índice: publicação bloqueada.**\n\n"))
     if not ok_b:
         log("   BLOQUEADO: índice da busca diferente do número de registros.")
@@ -486,7 +508,8 @@ def main():
 
     # Operação 4.2: homepage (Estudo B v2.1)
     import homepage
-    cont_h = homepage.gerar(registros, tabela_ibge, datetime.datetime.now(FUSO).date(), base_path, RAIZ, gravar)
+    cont_h = homepage.gerar(registros, tabela_ibge, datetime.datetime.now(FUSO).date(), base_path, RAIZ, gravar,
+                             leia_principal=capa["principal"], leia_secoes=leia_capa.presentes(leia_no_ar))
     paginas += 1
     placar_txt = " · ".join(f"{r} {n}" for n, r in cont_h["placar"])
     log(f"   Homepage: placar {placar_txt}")
@@ -531,26 +554,13 @@ def main():
         return 5
     rk = lambda l: ", ".join(f"{p}º {u} {n}" for p, u, n in l)
     log(f"   Homepage: ranking de lojas físicas {rk(cont_h['rk_lojas'])} · ranking de feiras realizadas {rk(cont_h['rk_feiras'])}")
-    log(f"   Homepage: fim de semana {cont_h['fds']} ({cont_h['no_fds']} feiras) · destaques {cont_h['destaques']} ({'seleção editorial' if cont_h['editorial'] else 'próximas feiras'}) · lojas {', '.join(n + ' (' + u + ')' for n, u in cont_h['lojas'])} · Leia em destaque: {cont_h['leia'][0] + ', ' + cont_h['leia'][1] if cont_h['leia'] else 'nenhum'}")
+    log(f"   Homepage: fim de semana {cont_h['fds']} ({cont_h['no_fds']} feiras) · destaques {cont_h['destaques']} ({'seleção editorial' if cont_h['editorial'] else 'próximas feiras'}) · lojas {', '.join(n + ' (' + u + ')' for n, u in cont_h['lojas'])} · Leia: {'destaque principal da capa do Leia' if cont_h['leia'] else 'sem publicação, bloco oculto'}")
     if resumo_md_f:
         with open(resumo_md_f, "a", encoding="utf-8") as f:
             f.write("## Homepage\n\n| Placar | Total |\n| --- | ---: |\n" + "".join(f"| {r} | {n} |\n" for n, r in cont_h["placar"])
                     + f"\nFim de semana: {cont_h['fds']}, {cont_h['no_fds']} feiras. Feiras na home: {cont_h['destaques']} ({'seleção editorial' if cont_h['editorial'] else 'próximas feiras'}). "
                     f"Lojas em destaque: {', '.join(n + ' (' + u + ')' for n, u in cont_h['lojas'])}.\n\n"
                     f"Ranking de lojas físicas: {rk(cont_h['rk_lojas'])}. Ranking de feiras realizadas: {rk(cont_h['rk_feiras'])}.\n\n")
-    # Operação 5.2: página individual das matérias do Leia. Erro no Leia nunca impede a publicação do restante do site.
-    import leia_paginas
-    site_publicado = (site_url or "https://circuitodovinil.com.br/").rstrip("/") + "/"
-    textos_mae = [v for lista in registros.values() for r in lista for k, v in r.items() if isinstance(v, str) and len(v) >= 20]
-    leia = leia_paginas.gerar(base_path, saida, site_publicado, anterior, RAIZ, log, local=args.leia, proibidos=protegidos,
-                              textos_planilha=textos_mae, prova=os.environ.get("LEIA_PROVA", "") == "sim")
-    resumo["leia"] = {"enderecos": leia["enderecos"]}
-    # Operação 5.4: capa do Leia, montada com o que está no ar e com as posições da planilha editorial.
-    import leia_capa
-    capa = leia_capa.gerar(base_path, saida, site_publicado, leia, log)
-    resumo["leia"]["capa"] = capa["destaques"]
-    leia["retidas"] += 0 if capa["ok"] else 1
-    leia["resumo_md"] += capa["resumo_md"]
     # Operação 5.3: página de pré-visualização. Não recebe nada do cadastro; usa só o que já está publicado.
     import leia_previa
     leia_previa.gerar(base_path, saida, site_publicado, RAIZ, leia["materias"], log, prova=os.environ.get("LEIA_PROVA", "") == "sim")

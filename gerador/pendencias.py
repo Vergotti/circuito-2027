@@ -166,8 +166,11 @@ def relatorio_md(achados, rotulos):
 
 def queda_anormal(atual, anterior, limite=0.10):
     """Compara as contagens com as do site publicado. Devolve a lista de categorias com queda acima do limite."""
+    from config import LEGADO_LEIA
     quedas = []
     for aba, d in (anterior or {}).get("abas", {}).items():
+        if aba in LEGADO_LEIA:
+            continue
         antes = d.get("registros") or 0
         agora = atual.get("abas", {}).get(aba, {}).get("registros", 0)
         if antes >= 10 and agora < antes * (1 - limite):

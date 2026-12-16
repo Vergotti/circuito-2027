@@ -11,7 +11,6 @@ destaques e lojas dentro da cidade (feito no navegador, em home.js).
 """
 import datetime
 import html
-import re
 
 import componentes as c
 import textos
@@ -20,18 +19,28 @@ import explore as ex
 import fichas_feiras as ff
 
 e = html.escape
-MES_ABREV = {"jan": 1, "fev": 2, "mar": 3, "abr": 4, "mai": 5, "jun": 6, "jul": 7, "ago": 8, "set": 9, "out": 10, "nov": 11, "dez": 12}
-SECOES_LEIA = [("Na Agulha", "Na Agulha", "Dados e o que está tocando", "Números, curiosidades sobre o mercado do vinil e o que está tocando agora na cultura do disco."),
-               ("No Lado B", "Lado B", "Histórias do lado menos óbvio", "Crônicas, histórias e obsessões analógicas, contadas com tempo de leitura."),
-               ("Guia", "Guia", "Roteiros por cidade", "Onde encontrar feiras e lojas de vinil nas cidades do Brasil, para garimpar e circular.")]
+SECOES_LEIA = [("Na Agulha", "Dados e o que está tocando", "Números, curiosidades sobre o mercado do vinil e o que está tocando agora na cultura do disco."),
+               ("Lado B", "Histórias do lado menos óbvio", "Crônicas, histórias e obsessões analógicas, contadas com tempo de leitura."),
+               ("Guias", "Roteiros por cidade", "Onde encontrar feiras e lojas de vinil nas cidades do Brasil, para garimpar e circular.")]
 
 
-def mes_leia(txt):
-    """'Jul 2026' -> (2026, 7). Sem data reconhecível, (0, 0)."""
-    m = re.match(r"\s*([A-Za-zçÇ]{3})[a-zç]*\.?\s+(\d{4})", str(txt or ""))
-    if not m or m.group(1).lower() not in MES_ABREV:
-        return (0, 0)
-    return (int(m.group(2)), MES_ABREV[m.group(1).lower()])
+def bloco_leia(base, principal, secoes):
+    """Bloco do Leia (operação 5.5). principal: a matéria que abre a capa do Leia, escolhida lá, pela mesma regra.
+    secoes: as que têm publicação. Sem nenhuma publicação, o bloco não aparece."""
+    if not principal:
+        return ""
+    import leia_paginas as lp
+    r, raiz = principal["reg"], f"{base}leia/{principal['slug']}/"
+    img = ""
+    if "capa-480.webp" in principal["arquivos"]:
+        img = (f'<img src="{raiz}capa-960.webp" srcset="{raiz}capa-480.webp 480w, {raiz}capa-960.webp 960w, {raiz}capa-1920.webp 1920w" '
+               'sizes="(max-width:680px) 100vw, 55vw" width="960" height="540" alt="" loading="lazy" decoding="async">')
+    feature = (f'<a class="leia-feature com-capa" href="{raiz}">{img}<span class="lf-texto"><span class="tag soft">{e(r["Seção"])}</span><h3>{e(r["Título"])}</h3>'
+               f'<span class="lf-fina">{e(r["Linha fina"])}</span><span class="byline">Ler <span aria-hidden="true">→</span></span></span></a>')
+    lista = "".join(f'<a href="{base}leia/{lp.ROTAS[s]}/"><span class="tag soft">{e(s)}</span><b>{e(t)}</b><span class="ld">{e(d)}</span></a>'
+                    for s, t, d in SECOES_LEIA if s in secoes)
+    return (f'<section class="block limite" id="leia">{sec_head("03", "Leia", e(textos.texto("leia")), ("Abrir o Leia", f"{base}leia/"))}\n'
+            f'<div class="leia-grid">{feature}<div class="leia-list">{lista}</div></div></section>')
 
 
 def ano_ranking_feiras(hoje):
@@ -76,7 +85,7 @@ def sec_head(idx, nome, desc="", link=None, acoes=""):
     return f'<div class="sec-head{" head-side" if desc else ""}"><h2><span class="idx" aria-hidden="true">{idx}</span>{nome}</h2>{d}{l}</div>'
 
 
-def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
+def gerar(registros, tabela_ibge, hoje, base, raiz, gravar, leia_principal=None, leia_secoes=()):
     feiras = registros["Feiras"]
     sit = {id(f): ff.situacao(f, hoje) for f in feiras}
     proximas = sorted((f for f in feiras if sit[id(f)] == "proxima"), key=lambda f: (f.get("Data", ""), f.get("Nome do Evento", "")))
@@ -111,31 +120,12 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
     ate = min(hoje - datetime.timedelta(days=1), datetime.date(ANO_RANKING_FEIRAS, 12, 31))
     periodo_feiras = f"1º/1 a {ate.day}/{ate.month}/{ate.year}" if ate.year == ANO_RANKING_FEIRAS else f"ano de {ANO_RANKING_FEIRAS}"
 
-    # Leia: publicação mais recente das três seções (mês mais recente; empate, a última linha da aba)
-    leia = []
-    for aba, rot_sec, _, _ in SECOES_LEIA:
-        for i, r in enumerate(registros.get(aba, [])):
-            if r.get("Título") and r.get("Link"):
-                leia.append((mes_leia(r.get("Data")), i, rot_sec, r))
-    recente = max(leia, key=lambda x: (x[0], x[1]))[2:] if leia else None
-
-    def resumo_leia(r):
-        return r.get("Resumo") or r.get("Subtítulo") or ""
-
     n_fds = len(no_fds)
     link_fds = f"{base}feiras/?aba=proximas&amp;periodo=fds#acervo"
     destaques_html = "".join(c.linha_feira(base, f, situacao="proxima", destaque=editorial) for f in destaques)
     lojas_html = "".join(linha_loja(base, r) for r in trio)
     cats = "".join(f'<a href="{base}{c.ROTA_CATEGORIA[a]}/"><b>{e(r)}</b><span class="cd">{e(d)}</span><span class="go" aria-hidden="true">→</span></a>'
                    for a, _, r, _, _, _, d, _ in k.CATS[1:])
-    leia_html = ""
-    if recente:
-        sec, r = recente
-        leia_html = (f'<a class="leia-feature" href="{e(r["Link"])}" target="_blank" rel="noopener noreferrer"><span class="tag soft">{e(sec)}</span>'
-                     f'<span class="disc" aria-hidden="true"><i></i></span><h3>{e(r["Título"])}</h3><p>{e(resumo_leia(r))}</p>'
-                     f'<span class="byline">{e(sec)}{" · " + e(r.get("Data")) if r.get("Data") else ""} · Ler →<span class="sr-only"> (abre em nova aba)</span></span></a>')
-    leia_lista = "".join(f'<a href="{base}leia/"><span class="tag soft">{e(s)}</span><b>{e(t)}</b><span class="ld">{e(d)}</span></a>' for _, s, t, d in SECOES_LEIA)
-
     corpo = f"""<section class="institutional" aria-label="Apresentação do Circuito do Vinil BR"><div class="limite inst-grid">
 <h1><span class="inst-line">O maior mapeamento do</span><span class="inst-line"><span class="r">vinil</span> no Brasil</span></h1>
 <p>Uma plataforma independente dedicada a mapear, documentar e divulgar a cultura do vinil no país. Encontre feiras, lojas de discos, bares de escuta e outros protagonistas dessa cena, além de reportagens, guias e análises de dados.</p></div></section>
@@ -162,8 +152,7 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
 <p class="desc">{e(textos.texto("mapa"))}</p>
 <a class="linkbtn" href="{base}mapa/">Abrir o Mapa do Circuito →</a></div>
 {c.bloco_mapa("homepage", ["feiras", "lojas", "online", "bares", "organizadores", "leiloes", "fabricantes"], titulo="Mapa do Circuito")}</section>
-<section class="block limite" id="leia">{sec_head("03", "Leia", e(textos.texto("leia")), ("Arquivo de Leia", f"{base}leia/"))}
-<div class="leia-grid">{leia_html}<div class="leia-list">{leia_lista}</div></div></section>
+{bloco_leia(base, leia_principal, leia_secoes)}
 <section class="block tint" id="monitor"><div class="limite">{sec_head("04", "Monitor", e(textos.texto("monitor")))}
 <div class="monitor-grid"><div class="chart-card"><span class="tag soft">Rankings estaduais</span>
 {bloco_ranking("Top 5 · lojas físicas mapeadas", rk_lojas, f"Lojas físicas por unidade da Federação, em número absoluto de registros. Situação em {data_ger}. Fonte: mapeamento do Circuito do Vinil BR.")}
@@ -185,4 +174,4 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar):
            ativo="", js_extra=["home.js"])
     return {"placar": placar, "fds": ex.texto_periodo(fds), "no_fds": n_fds, "destaques": len(destaques), "editorial": editorial,
             "lojas": [(r.get("Nome"), r.get("Estado")) for r in trio], "rk_lojas": rk_lojas, "rk_feiras": rk_feiras,
-            "leia": (recente[0], recente[1].get("Título")) if recente else None}
+            "leia": bool(leia_principal)}

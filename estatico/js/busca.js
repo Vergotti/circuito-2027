@@ -22,14 +22,23 @@
   var desc = sec.querySelector("[data-busca-desc]"), total = sec.querySelector("[data-busca-total]"),
     grupos = sec.querySelector("[data-busca-grupos]"), vazio = sec.querySelector("[data-vazio]");
   if (!q) return;
-  desc.innerHTML = "Busca por <b>" + esc(q) + "</b> em todos os registros do Circuito: feiras, lojas físicas, lojas online, bares de escuta, organizadores, leilões e fabricantes.";
+  desc.innerHTML = "Busca por <b>" + esc(q) + "</b> em todo o Circuito: feiras, lojas físicas, lojas online, bares de escuta, organizadores, leilões, fabricantes e publicações do Leia.";
   document.title = q + " · Busca · Circuito do Vinil BR";
 
   /* Termos: sem acentos e minúsculas; @ do Instagram ignorado */
   var termos = palavras(q.replace(/@/g, " "));
   var termoPerfil = norm(q.replace(/^@/, "").replace(/\s+/g, ""));
 
+  /* Leia: cada palavra buscada precisa ser o começo de uma palavra do título, da linha fina, da seção ou das palavras-chave */
+  function pontosLeia(r) {
+    if (!termos.length) return 0;
+    var titulo = palavras(r.n), tudo = titulo.concat(palavras(r.f), palavras(r.sc), palavras(r.p));
+    var em = function (l) { return termos.every(function (t) { return l.some(function (p) { return p.indexOf(t) === 0; }); }); };
+    if (!em(tudo)) return 0;
+    return norm(r.n) === norm(q) ? 6 : em(titulo) ? (norm(r.n).indexOf(termos[0]) === 0 ? 4 : 2) : 1;
+  }
   function pontos(r) {
+    if (r.k === "leia") return pontosLeia(r);
     var nome = palavras(r.n), cid = palavras(r.c), perfil = norm(r.h || "");
     if (perfil && termoPerfil.length >= 3 && perfil.indexOf(termoPerfil) >= 0) return perfil === termoPerfil ? 5 : 3;
     var ok = termos.every(function (t) {
@@ -56,6 +65,16 @@
     return '<a class="row" href="' + RAIZ + f.u + '">' + selo + '<span class="main"><span class="tags"><span class="tag st-' + f.s + '">' + st[0] + " " + st[1] + "</span></span>" +
       '<span class="name">' + esc(f.n) + '</span><span class="meta">' + meta.join("<br>") + '</span></span><span class="go" aria-hidden="true">→</span></a>';
   }
+  function porExtenso(iso) {
+    var m = "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split(" "), p = iso.split("-").map(Number);
+    return p[2] + (p[2] === 1 ? "º" : "") + " de " + m[p[1] - 1] + " de " + p[0];
+  }
+  function linhaLeia(r) {
+    var raiz = RAIZ + r.u, quando = r.at ? "Atualizado em " + porExtenso(r.at) : r.sc !== "Guias" && r.d ? porExtenso(r.d) : "";
+    return '<a class="row row-leia" href="' + raiz + '">' + (r.im ? '<img src="' + raiz + 'capa-480.webp" width="480" height="270" alt="" loading="lazy">' : "") +
+      '<span class="main"><span class="tags"><span class="tag soft">' + esc(r.sc) + '</span></span><span class="name">' + esc(r.n) + '</span><span class="meta fina">' + esc(r.f) + "</span>" +
+      (quando ? '<span class="meta"><span class="mono">' + quando + "</span></span>" : "") + '</span><span class="go" aria-hidden="true">→</span></a>';
+  }
   function linhaRegistro(r) {
     var tag = r.k === "bares" && TAG_BAR[r.t] ? '<span class="bar-tag">' + TAG_BAR[r.t] + "</span>" : "";
     var seg = (r.k === "lojas" || r.k === "bares") && r.e ? '<span class="meta">' + esc(r.e) + "</span>" : '<span class="meta"><span class="mono">' + esc(r.c) + " · " + esc(r.uf) + "</span></span>";
@@ -73,7 +92,7 @@
       var l = achados.filter(function (r) { return r.k === cat[0]; });
       l.sort(function (a, b) {
         return b._p - a._p || (cat[0] === "feiras" ? (ORDEM_SIT[a.s] - ORDEM_SIT[b.s]) || (a.s === "realizada" ? (b.d || "").localeCompare(a.d || "") : (a.d || "9").localeCompare(b.d || "9")) : 0) ||
-          a.n.localeCompare(b.n, "pt-BR");
+          (cat[0] === "leia" ? (b.d || "").localeCompare(a.d || "") : 0) || a.n.localeCompare(b.n, "pt-BR");
       });
       return { cat: cat, l: l };
     }).filter(function (g) { return g.l.length; });
@@ -81,11 +100,11 @@
     vazio.hidden = !!achados.length;
     grupos.innerHTML = blocos.map(function (g, i) {
       var id = "busca-" + g.cat[0], linhas = g.l.map(function (r, n) {
-        var h = r.k === "feiras" ? linhaFeira(r) : linhaRegistro(r);
-        return n >= 10 ? h.replace(/^<(a|div) class="row"/, '<$1 class="row" hidden') : h;
+        var h = r.k === "feiras" ? linhaFeira(r) : r.k === "leia" ? linhaLeia(r) : linhaRegistro(r);
+        return n >= 10 ? h.replace(/^<(a|div) class="(row[^"]*)"/, '<$1 class="$2" hidden') : h;
       }).join("");
       var mais = g.l.length > 10 ? '<div class="ver-mais-row"><button class="ver-mais" type="button" aria-expanded="false" aria-controls="' + id + '" data-inicial="10" data-passo="10" data-itens=".row" data-menos="nao">Ver mais</button></div>' : "";
-      return '<section class="related"><div class="subhead"><h2>' + esc(g.cat[1]) + '</h2><span class="scope">' + g.l.length + (g.l.length === 1 ? " registro" : " registros") +
+      return '<section class="related"><div class="subhead"><h2>' + esc(g.cat[1]) + '</h2><span class="scope">' + g.l.length + (g.cat[0] === "leia" ? (g.l.length === 1 ? " publicação" : " publicações") : g.l.length === 1 ? " registro" : " registros") +
         '</span><a class="linkbtn" href="' + RAIZ + g.cat[2] + "?q=" + encodeURIComponent(q) + '">Abrir categoria →</a></div><div class="rows" id="' + id + '">' + linhas + "</div>" + mais + "</section>";
     }).join("");
     if (window.CircuitoVerMais) window.CircuitoVerMais(grupos);

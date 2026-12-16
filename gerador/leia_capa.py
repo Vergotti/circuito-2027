@@ -74,12 +74,12 @@ class _Imagens:
                 f'decoding="async"{" " + pedido if pedido else ""}></span>')
 
 
-def _chamada(base, m, img, classe="", nivel="h3", secao=False, extra=""):
+def _chamada(base, m, img, classe="", nivel="h3", secao=False, extra="", fina=True, atributos=""):
     r = m["reg"]
     etiqueta = f'<span class="lm-secao">{e(r["Seção"])}</span>' if secao else ""
     sem = "" if img else " sem-imagem"
-    return (f'<a class="lc-item{" " + classe if classe else ""}{sem}" href="{base}leia/{m["slug"]}/">{img}<span class="lc-texto">{etiqueta}'
-            f'<{nivel}>{e(r["Título"])}</{nivel}><span class="lc-fina">{e(r["Linha fina"])}</span>{extra}</span></a>')
+    return (f'<a class="lc-item{" " + classe if classe else ""}{sem}" href="{base}leia/{m["slug"]}/"{atributos}>{img}<span class="lc-texto">{etiqueta}'
+            f'<{nivel}>{e(r["Título"])}</{nivel}>{f'<span class="lc-fina">{e(r["Linha fina"])}</span>' if fina else ""}{extra}</span></a>')
 
 
 def _destaques(base, ds, imgs):
@@ -116,12 +116,24 @@ def _bloco(base, secao, classe, descricao, botao, ms, imgs):
             f'<div class="lc-itens n{n}">{"".join(itens)}</div></div></section>')
 
 
+def navegacao(base, presentes, atual=""):
+    """Navegação do Leia, igual na capa e nas páginas internas. Seção sem publicação não aparece (decisão de 15/12)."""
+    if not presentes:
+        return ""
+    marca = lambda n: ' aria-current="page"' if n == atual else ""
+    links = "".join(f'<a href="{base}leia/{rota}/"{marca(nome)}>{e(nome)}</a>' for nome, rota in lp.ROTAS.items() if nome in presentes)
+    return f'<nav class="lc-nav" aria-label="Seções do Leia">{links}<a class="acervo" href="{base}leia/acervo/"{marca("Acervo")}>Acervo</a></nav>'
+
+
+def presentes(materias):
+    return {m["reg"]["Seção"] for m in materias}
+
+
 def corpo(base, destaques, blocos, total):
     import componentes as c
     imgs = _Imagens(base)
-    navegacao = "".join(f'<a href="{base}leia/{rota}/">{e(nome)}</a>' for nome, rota in lp.ROTAS.items())
-    partes = [f'<div class="lc lc-topo">{c.cabecalho_secao(base, "leia")}<nav class="lc-nav" aria-label="Seções do Leia">{navegacao}'
-              f'<a class="acervo" href="{base}leia/acervo/">Acervo</a></nav></div>', _destaques(base, destaques, imgs)]
+    secoes = presentes(destaques + [m for b in blocos.values() for m in b])
+    partes = [f'<div class="lc lc-topo">{c.cabecalho_secao(base, "leia")}{navegacao(base, secoes)}</div>', _destaques(base, destaques, imgs)]
     partes += [_bloco(base, *b, blocos[b[0]], imgs) for b in BLOCOS]
     if total > 3:
         convite = (f"Busque entre as {total} publicações por título, seção e ano." if total >= MINIMO_BUSCA
@@ -133,12 +145,12 @@ def corpo(base, destaques, blocos, total):
     return "\n".join(p for p in partes if p)
 
 
-def cabeca(site, descricao, destaques):
-    url = f"{site}leia/"
-    og = [("og:type", "website"), ("og:site_name", "Circuito do Vinil BR"), ("og:locale", "pt_BR"), ("og:title", "Leia"), ("og:description", descricao), ("og:url", url)]
+def cabeca(site, descricao, destaques, rota="", titulo="Leia"):
+    url = f"{site}leia/{rota}"
+    og = [("og:type", "website"), ("og:site_name", "Circuito do Vinil BR"), ("og:locale", "pt_BR"), ("og:title", titulo), ("og:description", descricao), ("og:url", url)]
     com = [m for m in destaques[:1] if "compartilhar.jpg" in m["arquivos"]]
     if com:
-        og += [("og:image", f"{url}{com[0]['slug']}/compartilhar.jpg"), ("og:image:width", "1200"), ("og:image:height", "630")]
+        og += [("og:image", f"{site}leia/{com[0]['slug']}/compartilhar.jpg"), ("og:image:width", "1200"), ("og:image:height", "630")]
     return (f'<link rel="canonical" href="{e(url)}">\n' + "".join(f'<meta property="{p}" content="{e(v)}">\n' for p, v in og)
             + f'<meta name="twitter:card" content="{"summary_large_image" if com else "summary"}">')
 
@@ -147,7 +159,7 @@ def gerar(base, saida, site, leia, log):
     """Grava /leia/index.html. Uma falha aqui vira pendência do Leia e nunca impede a publicação do site."""
     import textos
     from modelo import pagina
-    res = {"ok": True, "destaques": [], "resumo_md": ""}
+    res = {"ok": True, "destaques": [], "principal": None, "resumo_md": ""}
     if not leia["lida"] and not leia["enderecos"]:
         return res
     try:
@@ -162,6 +174,7 @@ def gerar(base, saida, site, leia, log):
         with open(os.path.join(saida, "leia", "index.html"), "w", encoding="utf-8") as f:
             f.write(p)
         res["destaques"] = [m["slug"] for m in destaques]
+        res["principal"] = destaques[0] if destaques else None  # a homepage usa esta mesma matéria
         linha = (f"{len(ms)} publicação(ões), {len(destaques)} nos destaques, " + ", ".join(f"{s} {len(b)}" for s, b in blocos.items())
                  + f", sem capinha {sum('capa-480.webp' not in m['arquivos'] for m in ms)}")
         log(f"   Leia: capa gerada · {linha}")

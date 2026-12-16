@@ -4,7 +4,8 @@
   Instagram, endereço da ficha e, conforme a categoria, data, situação, local, organizador, endereço físico,
   classificação). Nenhuma coluna fora da allowlist.
 - A página é estática; o navegador carrega o índice e filtra.
-- Categorias numa lista ordenada, para o Leia entrar na etapa 5 como mais uma categoria do índice.
+- O Leia entra como última categoria (operação 5.5), desde a primeira publicação, com título, linha fina, seção e
+  palavras-chave. A busca não depende da cidade escolhida no cabeçalho.
 """
 import html
 import json
@@ -12,6 +13,7 @@ import os
 
 import componentes as c
 import fichas_feiras as ff
+import leia_fontes as lf
 
 e = html.escape
 CATEGORIAS = [  # chave, aba, rótulo, rota da listagem
@@ -54,26 +56,41 @@ def item(chave, aba, r, hoje):
     return x
 
 
-def gerar(registros, hoje, base, saida, gravar):
+def item_leia(m):
+    reg = m["reg"]
+    x = {"k": "leia", "n": reg["Título"], "f": reg["Linha fina"], "sc": reg["Seção"], "u": f"leia/{m['slug']}/"}
+    for chave, campo in (("d", "Data de publicação"), ("at", "Última atualização")):
+        d = lf.data_iso(reg.get(campo))
+        if d and (chave == "d" or reg["Seção"] == "Guias"):
+            x[chave] = d.isoformat()
+    if reg.get("Palavras-chave"):
+        x["p"] = reg["Palavras-chave"]
+    if "capa-480.webp" in m["arquivos"]:
+        x["im"] = 1
+    return x
+
+
+def gerar(registros, hoje, base, saida, gravar, leia=()):
     idx = []
     cont = {}
     for chave, aba, rot, rota in CATEGORIAS:
         lista = registros.get(aba, [])
         cont[aba] = len(lista)
         idx += [item(chave, aba, r, hoje) for r in lista]
+    idx += [item_leia(m) for m in leia]
     os.makedirs(os.path.join(saida, "dados"), exist_ok=True)
     with open(os.path.join(saida, "dados", "busca.json"), "w", encoding="utf-8") as fp:
-        json.dump({"categorias": [[k, r, rota] for k, _, r, rota in CATEGORIAS], "registros": idx}, fp, ensure_ascii=False, separators=(",", ":"))
-    vazio = c.estado_vazio(base, "Nada por aqui", "Nenhum registro do Circuito corresponde a esta busca. Tente o nome de uma feira ou de uma loja, um município ou um perfil do Instagram.", [("Ver as feiras", "feiras/")])
+        json.dump({"categorias": [[k, r, rota] for k, _, r, rota in CATEGORIAS] + ([["leia", "Leia", "leia/acervo/"]] if leia else []), "registros": idx}, fp, ensure_ascii=False, separators=(",", ":"))
+    vazio = c.estado_vazio(base, "Nada por aqui", "Nenhum registro do Circuito corresponde a esta busca. Tente o nome de uma feira ou de uma loja, um município, um perfil do Instagram ou o assunto de uma publicação.", [("Ver as feiras", "feiras/")])
     corpo = f"""<div class="limite pagina-explore" data-busca>
 {c.trilha(base, [("Início", ""), ("Busca", None)])}
 <div class="page-head"><div><p class="kicker">BUSCA GLOBAL</p><h1>Resultados</h1></div>
-<p class="desc" data-busca-desc>Busca em todos os registros do Circuito: feiras, lojas físicas, lojas online, bares de escuta, organizadores, leilões e fabricantes.</p></div>
-<p class="cat-note" data-busca-total aria-live="polite">Use a busca no topo da página para procurar pelo nome, pelo município ou pelo perfil do Instagram.</p>
+<p class="desc" data-busca-desc>Busca em todo o Circuito: feiras, lojas físicas, lojas online, bares de escuta, organizadores, leilões, fabricantes e publicações do Leia.</p></div>
+<p class="cat-note" data-busca-total aria-live="polite">Use a busca no topo da página para procurar pelo nome, pelo município, pelo perfil do Instagram ou pelo assunto de uma publicação.</p>
 <div data-busca-grupos></div>
 <div class="list-wrap" data-vazio hidden>{vazio}</div>
 </div>"""
     gravar("busca/index.html", corpo, titulo="Busca · Circuito do Vinil BR",
-           descricao="Busca global nos registros do Circuito do Vinil BR: feiras, lojas, bares de escuta, organizadores, leilões e fabricantes.",
+           descricao="Busca global nos registros do Circuito do Vinil BR: feiras, lojas, bares de escuta, organizadores, leilões, fabricantes e publicações do Leia.",
            ativo="", js_extra=["busca.js"])
-    return {"indice": len(idx), "por_aba": cont}
+    return {"indice": len(idx), "por_aba": cont, "leia": len(leia)}

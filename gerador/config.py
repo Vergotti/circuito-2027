@@ -50,6 +50,11 @@ ALLOWLIST = {
     # "LEIA-ME": fora da publicação (aba inteira).
 }
 
+# Abas antigas do Leia (operação 5.5). O site novo não publica nada delas: o Leia vem da planilha editorial. Continuam na
+# lista só para que seus textos, já públicos no site atual, não sejam tratados como dado interno. Não entram na trava de
+# queda, no relatório de pendências nem no resumo, e a ausência delas não interrompe a geração.
+LEGADO_LEIA = ("Guia", "Na Agulha", "No Lado B")
+
 # Nomes de exibição das categorias no resumo
 ROTULOS = {
     "Feiras": "Feiras", "Lojas": "Lojas físicas", "Lojas Online": "Lojas online", "Organizadores": "Organizadores",

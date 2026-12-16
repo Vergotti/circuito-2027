@@ -103,7 +103,9 @@ def cartao(base, m):
 def corpo(m, base, todas):
     import componentes as c
     reg = m["reg"]
-    rota = ROTAS[reg["Seção"]]
+    # A página da seção só existe com publicação em dia; matéria sem linha na planilha, sozinha na seção, aponta para a capa.
+    tem_secao = not m.get("orfa") or any(x["reg"]["Seção"] == reg["Seção"] and not x.get("orfa") for x in todas)
+    rota = f'leia/{ROTAS[reg["Seção"]]}/' if tem_secao else "leia/"
     datas = [f"<span>Por <b>{e(reg['Autor'] or AUTOR_PADRAO)}</b></span>"]
     for campo, rotulo in (("Data de publicação", "Publicado em"), ("Última atualização", "Atualizado em")):
         d = lf.data_iso(reg.get(campo))
@@ -114,8 +116,8 @@ def corpo(m, base, todas):
     if rel:
         bloco = ('<section class="lm-rel" aria-labelledby="lm-relacionadas"><h2 id="lm-relacionadas">Leia também</h2>'
                  f'<div class="lm-grade n{len(rel)}">{"".join(cartao(base, r) for r in rel)}</div></section>')
-    return (f'<div class="lm lm-topo">{c.trilha(base, [("Início", ""), ("Leia", "leia/"), (reg["Seção"], f"leia/{rota}/"), (reg["Título"], None)])}'
-            f'<div class="lm-dados"><a class="lm-secao" href="{base}leia/{rota}/">{e(reg["Seção"])}</a>{"".join(datas)}</div></div>\n'
+    return (f'<div class="lm lm-topo">{c.trilha(base, [("Início", ""), ("Leia", "leia/"), (reg["Seção"], rota), (reg["Título"], None)])}'
+            f'<div class="lm-dados"><a class="lm-secao" href="{base}{rota}">{e(reg["Seção"])}</a>{"".join(datas)}</div></div>\n'
             f'{m["conteudo"]}\n<p id="lm-nova-aba" hidden>Abre em nova aba</p>\n'
             f'<div class="lm lm-fim"><div class="lm-acoes"><button class="btn ghost" type="button" data-compartilhar>Compartilhar</button>'
             f'<a class="btn ghost" href="{base}leia/">← Voltar para o Leia</a></div>{bloco}</div>')
@@ -238,7 +240,7 @@ def rascunhos_privados(linhas, publicos, textos_planilha):
     return {x for x in v if not any(x in t for t in textos_planilha)}
 
 
-def gerar(base, saida, site, anterior, raiz, log, local=None, proibidos=(), textos_planilha=(), prova=False, baixar=None, fonte=None):
+def gerar(base, saida, site, anterior, raiz, log, local=None, proibidos=(), textos_planilha=(), prova=False, baixar=None, fonte=None, liberada=False):
     """Gera as páginas do Leia. Devolve {"enderecos", "retidas", "privados", "resumo_md"}.
     Nunca interrompe a geração do site: qualquer falha vira pendência do Leia."""
     publicadas_antes = dict(((anterior or {}).get("leia") or {}).get("enderecos") or {})
@@ -246,7 +248,8 @@ def gerar(base, saida, site, anterior, raiz, log, local=None, proibidos=(), text
     teste = base != "/"
     prova = prova and teste
     res = {"enderecos": {}, "retidas": 0, "privados": set(), "resumo_md": "", "materias": [], "lida": False,
-           "destaques": {s: n for n, s in enumerate(((anterior or {}).get("leia") or {}).get("capa") or [], start=1)}}
+           "destaques": {s: n for n, s in enumerate(((anterior or {}).get("leia") or {}).get("capa") or [], start=1)},
+           "destaques_secao": set((((anterior or {}).get("leia") or {}).get("secoes") or {}).values())}
     linhas_rel, materias, retidas = [], [], 0
 
     def recuperar_ou_avisar(slug, onde):
@@ -284,6 +287,7 @@ def gerar(base, saida, site, anterior, raiz, log, local=None, proibidos=(), text
         # Posições 1 a 3 da planilha. Com a planilha fora do ar, valem as da última capa publicada.
         res["destaques"] = {r["Slug"]: int(r["Destaque LEIA"]) for r in reversed(fonte.linhas)
                             if r["Status"] == "Publicado" and r["Destaque LEIA"] in ("1", "2", "3")}
+        res["destaques_secao"] = {r["Slug"] for r in fonte.linhas if r["Status"] == "Publicado" and r["Destaque seção"].strip().lower() == "sim"}
         linhas_rel += [f"linha {r['_linha']} · aviso A11 · Destaque LEIA · {lm.AVISOS['A11']}" for r in fonte.linhas
                        if r["Destaque LEIA"] and r["Status"] in ("Rascunho", "Arquivado")]
         achados = lf.conferir(fonte.linhas, fonte.materias, fonte.repetidas)
@@ -292,11 +296,22 @@ def gerar(base, saida, site, anterior, raiz, log, local=None, proibidos=(), text
         from seguranca import PADROES, _fragmentos
         frag = _fragmentos(proibidos)
         vistos = set()
+        # Trava de queda do cadastro editorial, com o mesmo critério das demais categorias: com 10 ou mais matérias no ar,
+        # a saída de mais de 10% numa só execução fica suspensa e as matérias continuam publicadas.
+        no_ar = {s for s, v in publicadas_antes.items() if v == "publicada"}
+        # Conta como saída a mudança de status e também a linha apagada.
+        saem = no_ar - {r["Slug"] for r in fonte.linhas if r["Status"] == "Publicado"}
+        suspensas = saem if len(no_ar) >= 10 and len(saem) > len(no_ar) * 0.10 and not liberada else set()
+        if suspensas:
+            retidas += 1
+            linhas_rel.append(f"saída de {len(suspensas)} de {len(no_ar)} matérias suspensa pela trava de queda; se for intencional, rode de novo com a opção de liberação")
         for reg in fonte.linhas:
             slug, n = reg["Slug"], reg["_linha"]
             if reg["Status"] != "Publicado":
                 # Volta a rascunho ou arquivamento de algo que já foi público: o endereço passa a mostrar o aviso.
-                if slug in publicadas_antes and reg["Status"] in ("Arquivado", "Rascunho") and slug not in vistos:
+                if slug in suspensas and slug not in vistos and recuperar_ou_avisar(slug, f"linha {n}"):
+                    vistos.add(slug)
+                elif slug in publicadas_antes and reg["Status"] in ("Arquivado", "Rascunho") and slug not in vistos:
                     res["enderecos"][slug] = "arquivada"
                     vistos.add(slug)
                 continue
@@ -330,7 +345,7 @@ def gerar(base, saida, site, anterior, raiz, log, local=None, proibidos=(), text
                 retidas += 1
                 linhas_rel.append("matéria publicada sem linha na planilha (para retirar do ar, use o status Arquivado)")
                 m = recuperar_ou_avisar(slug, "matéria sem linha")
-                if m:
+                if m and slug not in suspensas:
                     m["orfa"] = True
 
     # Gravação, só do que está completo
@@ -358,7 +373,7 @@ def gerar(base, saida, site, anterior, raiz, log, local=None, proibidos=(), text
             with open(os.path.join(destino, "index.html"), "w", encoding="utf-8") as f:
                 f.write(pagina_arquivada(base))
     if not falha:
-        res["privados"] = rascunhos_privados(fonte.linhas, set(res["enderecos"]), textos_planilha)
+        res["privados"] = rascunhos_privados([r for r in fonte.linhas if res["enderecos"].get(r["Slug"]) != "publicada"], set(res["enderecos"]), textos_planilha)
 
     n_pub = sum(v == "publicada" for v in res["enderecos"].values())
     n_arq = len(res["enderecos"]) - n_pub
