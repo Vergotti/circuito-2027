@@ -57,6 +57,7 @@ CODIGO_PROIBIDO = re.compile(
     r"\beval\b|\bFunction\s*\(|\.constructor\b|\bWorker\b|SharedWorker|serviceWorker|postMessage|BroadcastChannel|"
     r"localStorage|sessionStorage|indexedDB|\bcaches\b|document\s*\.\s*(?:cookie|write|domain)|"
     r"window\s*\.\s*open|\blocation\b|\bnavigator\b|\bhistory\b|\batob\b|\bsrcdoc\b|createElement\(\s*['\"](?:script|iframe|form|link|object|embed)")
+MONTA_POR_CODIGO = re.compile(r"innerHTML|insertAdjacentHTML|outerHTML")
 EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 URL_CSS = re.compile(r"url\(\s*(?:\"([^\"]*)\"|'([^']*)'|([^)\"'\s]*))\s*\)", re.I)
 
@@ -343,6 +344,8 @@ def preparar_capa(dados):
 
 
 # ---------- matéria ----------
+# A pré-visualização (estatico/js/previa.js) repete esta montagem no navegador. Mensagens, expressões, medidas e estilos
+# daqui vão para ela na geração (leia_previa.py); mudança na ordem ou na lógica desta função precisa ser feita nas duas.
 def preparar(html, base, endereco, ids_site=(), locais=None, proibidos=()):
     """Devolve {"conteudo","css","js","arquivos","erros","avisos"}. Com algum erro, a matéria não é publicada."""
     from bs4 import BeautifulSoup, Comment
@@ -474,7 +477,7 @@ def preparar(html, base, endereco, ids_site=(), locais=None, proibidos=()):
     js = "\n".join(c for c in codigos if c.strip())
     if CODIGO_PROIBIDO.search(js) or "</script" in js.lower():
         erros.add("M05")
-    if re.search(r"innerHTML|insertAdjacentHTML|outerHTML", js):
+    if MONTA_POR_CODIGO.search(js):
         avisos.add("A07")
     js = "(function () {\n" + js + "\n})();\n" if js else ""
     conteudo = str(art)

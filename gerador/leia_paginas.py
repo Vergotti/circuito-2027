@@ -121,15 +121,24 @@ def corpo(m, base, todas):
             f'<a class="btn ghost" href="{base}leia/">← Voltar para o Leia</a></div>{bloco}</div>')
 
 
-def pagina_materia(m, base, site, todas, versao_site, noindex):
+def pagina_materia(m, base, site, todas, versao_site, noindex, cab=None):
     from modelo import pagina
     p = pagina(base, f"{m['reg']['Título']} · Leia · Circuito do Vinil BR", corpo(m, base, todas), ativo="leia",
-               descricao=m["reg"]["Linha fina"], noindex=noindex, cabeca=cabeca(m, base, site))
+               descricao=m["reg"]["Linha fina"], noindex=noindex, cabeca=cabeca(m, base, site) if cab is None else cab)
     # A página da matéria usa a cópia da folha de estilos que não entra na área da matéria.
     p, n = re.subn(r'(<link rel="stylesheet" href="[^"]*estatico/css/)circuito\.css\?v=[^"]*"', rf'\1circuito-materia.css?v={versao_site}"', p)
     if n != 1:
         raise RuntimeError("folha de estilos da moldura não encontrada")
     return p
+
+
+def estilos_da_moldura(raiz, saida):
+    """Grava a cópia da folha de estilos que não entra na área da matéria e devolve a versão dela."""
+    with open(os.path.join(raiz, "estatico", "css", "circuito.css"), encoding="utf-8") as f:
+        css_site = lm.isolar_site(f.read())
+    with open(os.path.join(saida, "estatico", "css", "circuito-materia.css"), "w", encoding="utf-8") as f:
+        f.write(css_site)
+    return _h(css_site)
 
 
 def pagina_arquivada(base):
@@ -236,7 +245,7 @@ def gerar(base, saida, site, anterior, raiz, log, local=None, proibidos=(), text
     baixar = baixar or _baixador()
     teste = base != "/"
     prova = prova and teste
-    res = {"enderecos": {}, "retidas": 0, "privados": set(), "resumo_md": ""}
+    res = {"enderecos": {}, "retidas": 0, "privados": set(), "resumo_md": "", "materias": []}
     linhas_rel, materias, retidas = [], [], 0
 
     def recuperar_ou_avisar(slug, onde):
@@ -321,13 +330,9 @@ def gerar(base, saida, site, anterior, raiz, log, local=None, proibidos=(), text
     unicas = {}
     for m in materias:
         unicas.setdefault(m["slug"], m)
-    materias = list(unicas.values())
+    materias = res["materias"] = list(unicas.values())
     if materias:
-        with open(os.path.join(raiz, "estatico", "css", "circuito.css"), encoding="utf-8") as f:
-            css_site = lm.isolar_site(f.read())
-        with open(os.path.join(saida, "estatico", "css", "circuito-materia.css"), "w", encoding="utf-8") as f:
-            f.write(css_site)
-        versao = _h(css_site)
+        versao = estilos_da_moldura(raiz, saida)
         for m in materias:
             destino = os.path.join(saida, "leia", m["slug"])
             textos = {"index.html": pagina_materia(m, base, site, materias, versao, teste), "materia.css": m["css"], "materia.json": pacote(m)}
