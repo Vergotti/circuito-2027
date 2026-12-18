@@ -526,6 +526,11 @@ def main():
                       mod_monitor.data_texto(datetime.datetime.fromisoformat(info_mon["dados_em"])), conheca.CLASSES_BAR)
     paginas += 1
     log("   Fontes e metodologia: /monitor/metodologia/")
+    # Operação 6.1: Participe, página principal e três formulários, sem envio real
+    import participe
+    cont_p = participe.gerar(base_path, RAIZ, saida, gravar, teste)
+    paginas += cont_p["paginas"]
+    log(f"   Participe: {cont_p['paginas']} páginas · municípios para sugestão {cont_p['municipios']} em {cont_p['ufs']} UFs · envio real: {'ativo' if cont_p['envio'] else 'desativado (operação 6.3)'}")
     PM = dados_mon["placar"]
     diverg = []
     placar_home = {r: n for n, r in cont_h["placar"]}

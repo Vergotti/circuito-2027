@@ -1,0 +1,234 @@
+/* Circuito do Vinil BR 2027 · Participe (operação 6.1)
+   Formulários de novo registro, correção e pauta: categorias, sugestão de município, registro identificado pela ficha,
+   validação, confirmação e falha na mesma página. Nada é gravado no aparelho.
+   Envio real só com o endereço do Apps Script (operação 6.3). Sem endereço: simulação no endereço de testes e falha
+   em produção, nunca uma confirmação falsa. */
+(function () {
+  "use strict";
+  var raiz = document.documentElement.getAttribute("data-base") || "/";
+  var form = document.getElementById("pt-form");
+  var cfgEl = document.getElementById("pt-config");
+  if (!form || !cfgEl) return;
+  var cfg = JSON.parse(cfgEl.textContent);
+  var tipo = form.getAttribute("data-formulario");
+  var params = new URLSearchParams(window.location.search);
+  var abertoEm = Date.now();
+  var idEnvio = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(abertoEm) + "-" + Math.random().toString(36).slice(2, 10);
+  var ultimoPayload = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- categorias do novo registro ---------- */
+  var CODIGOS = cfg.categorias.map(function (c) { return c[0]; });
+  function rotuloCategoria(cod) { for (var i = 0; i < cfg.categorias.length; i++) if (cfg.categorias[i][0] === cod) return cfg.categorias[i][1]; return ""; }
+  function aplicarCategoria(cod) {
+    if (CODIGOS.indexOf(cod) < 0) cod = "feira";
+    $("pt-categoria").value = cod;
+    form.querySelectorAll(".pt-cat[data-cat]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-cat") === cod)); });
+    form.querySelectorAll("[data-cats]").forEach(function (div) {
+      var vale = div.getAttribute("data-cats").split(" ").indexOf(cod) >= 0;
+      div.hidden = !vale;
+      div.querySelectorAll("input,select,textarea").forEach(function (c) { c.disabled = !vale; if (!vale) limparErro(c); });
+    });
+  }
+  if (tipo === "novo-registro") {
+    form.querySelectorAll(".pt-cat[data-cat]").forEach(function (b) {
+      b.addEventListener("click", function () { aplicarCategoria(b.getAttribute("data-cat")); });
+    });
+    aplicarCategoria(params.get("categoria") || "feira");
+  }
+
+  /* ---------- sugestão de município (lista do IBGE, baixada só quando a pessoa começa a digitar) ---------- */
+  var municipios = null, pedindo = false;
+  function preencherLista() {
+    var uf = $("pt-uf") ? $("pt-uf").value : "", lista = $("pt-municipios");
+    if (!lista) return;
+    lista.textContent = "";
+    if (!municipios || !uf || !municipios[uf]) return;
+    municipios[uf].forEach(function (n) { var o = document.createElement("option"); o.value = n; lista.appendChild(o); });
+  }
+  function carregarMunicipios() {
+    if (municipios || pedindo) return;
+    pedindo = true;
+    fetch(raiz + "dados/municipios-uf.json").then(function (r) { return r.json(); }).then(function (d) { municipios = d; preencherLista(); })
+      .catch(function () { pedindo = false; });
+  }
+  if ($("pt-municipio")) {
+    $("pt-municipio").addEventListener("focus", carregarMunicipios);
+    $("pt-municipio").addEventListener("input", carregarMunicipios);
+    $("pt-uf").addEventListener("change", preencherLista);
+  }
+
+  /* ---------- correção: registro identificado pelo ?id= da ficha ---------- */
+  function preencherRegistro(r, cats) {
+    var dl = $("pt-id-dados"); dl.textContent = "";
+    var cat = cats[r.k] || "";
+    var linhas = [["Nome", r.n], ["Categoria", cat], ["Município", r.c], ["UF", r.uf], ["Endereço", r.e || r.l || ""]];
+    linhas.forEach(function (l) {
+      if (!l[1]) return;
+      var dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = l[0]; dd.textContent = l[1]; dl.appendChild(dt); dl.appendChild(dd);
+    });
+    $("pt-id-registro").value = r.u;
+    $("pt-nome").value = r.n || "";
+    if (r.uf) { $("pt-uf").value = r.uf; preencherLista(); }
+    $("pt-municipio").value = r.c || "";
+    var sel = $("pt-categoria_registro");
+    for (var i = 0; i < sel.options.length; i++) if (sel.options[i].text === cat) sel.selectedIndex = i;
+    $("pt-id-escolha").hidden = true;
+  }
+  if (tipo === "correcao" && params.get("id")) {
+    var id = params.get("id"), catParam = params.get("categoria");
+    fetch(raiz + "dados/busca.json").then(function (r) { return r.json(); }).then(function (d) {
+      var nomes = {}; d.categorias.forEach(function (c) { nomes[c[0]] = c[1]; });
+      var rotas = {}; cfg.categorias.forEach(function (c) { rotas[c[0]] = c[2]; });
+      var achados = d.registros.filter(function (r) {
+        if (r.k === "leia") return false;
+        var p = r.u.split("/");
+        return p[p.length - 2] === id && (!catParam || !rotas[catParam] || p[0] === rotas[catParam]);
+      });
+      if (!achados.length) return;  // registro removido: formulário vazio, sem erro
+      // rótulos do formulário (Feira de vinil, Loja física...) a partir da rota de cada categoria
+      var cats = {}; d.categorias.forEach(function (c) { cfg.categorias.forEach(function (k) { if (c[2] === k[2] + "/") cats[c[0]] = k[1]; }); });
+      $("pt-identificado").hidden = false;
+      if (achados.length === 1) { preencherRegistro(achados[0], cats); return; }
+      var grupo = $("pt-id-escolha").querySelector(".pt-cats");
+      achados.forEach(function (r) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "pt-cat"; b.setAttribute("aria-pressed", "false");
+        b.textContent = (cats[r.k] || nomes[r.k]) + ": " + r.n;
+        b.addEventListener("click", function () { preencherRegistro(r, cats); grupo.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); $("pt-id-escolha").hidden = false; });
+        grupo.appendChild(b);
+      });
+      $("pt-id-escolha").hidden = false;
+    }).catch(function () {});
+  }
+
+  /* ---------- normalização ---------- */
+  function siteCompleto(v) { v = v.trim(); return v && !/^https?:\/\//i.test(v) ? "https://" + v : v; }
+  function perfilInstagram(v) {
+    v = v.trim(); if (!v) return "";
+    var m = v.match(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([A-Za-z0-9._]+)/i);
+    var p = m ? m[1] : v.replace(/^@/, "").split(/[\s/?]/)[0];
+    return /^[A-Za-z0-9._]{1,30}$/.test(p) ? "https://www.instagram.com/" + p + "/" : null;
+  }
+  ["pt-site", "pt-fonte", "pt-link_pagina"].forEach(function (id) {
+    var el = $(id); if (el) el.addEventListener("blur", function () { el.value = siteCompleto(el.value); });
+  });
+
+  /* ---------- validação ---------- */
+  var URL_OK = /^https?:\/\/[^\s.\/]+\.[^\s]+$/i, EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  function rotulo(c) { var l = form.querySelector('label[for="' + c.id + '"]'); return l ? l.childNodes[0].textContent.trim() : c.name; }
+  function marcarErro(c, msg) {
+    c.setAttribute("aria-invalid", "true");
+    var s = $(c.id + "-erro"); s.textContent = msg; s.hidden = false;
+    var d = (c.getAttribute("aria-describedby") || "").split(" ").filter(Boolean);
+    if (d.indexOf(s.id) < 0) { d.unshift(s.id); c.setAttribute("aria-describedby", d.join(" ")); }
+  }
+  function limparErro(c) {
+    if (!c.id) return;
+    c.removeAttribute("aria-invalid");
+    var s = $(c.id + "-erro"); if (s) { s.hidden = true; s.textContent = ""; }
+    var d = (c.getAttribute("aria-describedby") || "").split(" ").filter(function (x) { return x && x !== c.id + "-erro"; });
+    if (d.length) c.setAttribute("aria-describedby", d.join(" ")); else c.removeAttribute("aria-describedby");
+  }
+  function campos() { return Array.prototype.filter.call(form.querySelectorAll(".pt-campos input,.pt-campos select,.pt-campos textarea"), function (c) { return !c.disabled; }); }
+  function validar() {
+    var erros = [];
+    campos().forEach(function (c) {
+      limparErro(c);
+      var v = c.value.trim(), msg = "", lim = +c.getAttribute("data-limite");
+      if (c.required && !v) msg = "Preencha este campo.";
+      else if (v && lim && v.length > lim) msg = "Use no máximo " + lim.toLocaleString("pt-BR") + " caracteres.";
+      else if (v && c.name === "email" && !EMAIL_OK.test(v)) msg = "Confira o e-mail: falta o arroba ou o domínio.";
+      else if (v && (c.name === "site" || c.name === "fonte" || c.name === "link_pagina") && !URL_OK.test(siteCompleto(v))) msg = "Confira o endereço, por exemplo www.exemplo.com.br.";
+      else if (v && c.name === "instagram" && perfilInstagram(v) === null) msg = "Use @perfil ou o link do perfil.";
+      else if (v && c.name === "data_fim" && $("pt-data_inicio").value && v < $("pt-data_inicio").value) msg = "A data de término não pode ser anterior à de início.";
+      else if (v && c.name === "links") {
+        var ls = v.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+        if (ls.length > cfg.maxLinks) msg = "Envie no máximo " + cfg.maxLinks + " links.";
+        else if (ls.some(function (x) { return !URL_OK.test(siteCompleto(x)); })) msg = "Confira os links: um endereço por linha.";
+      }
+      if (msg) { marcarErro(c, msg); erros.push(c); }
+    });
+    var caixa = $("pt-resumo-erros"), ul = caixa.querySelector("ul");
+    ul.textContent = "";
+    if (!erros.length) { caixa.hidden = true; return true; }
+    erros.forEach(function (c) {
+      var li = document.createElement("li"), a = document.createElement("a");
+      a.href = "#" + c.id; a.textContent = rotulo(c) + ": " + $(c.id + "-erro").textContent;
+      a.addEventListener("click", function (ev) { ev.preventDefault(); c.focus(); });
+      li.appendChild(a); ul.appendChild(li);
+    });
+    caixa.hidden = false; caixa.focus();
+    return false;
+  }
+  form.addEventListener("input", function (ev) { if (ev.target.getAttribute("aria-invalid")) limparErro(ev.target); });
+
+  /* ---------- envio ---------- */
+  function montar() {
+    var dados = {}, resumo = [];
+    campos().forEach(function (c) {
+      var v = c.value.trim(); if (!v) return;
+      if (c.name === "site" || c.name === "fonte" || c.name === "link_pagina") v = siteCompleto(v);
+      if (c.name === "instagram") v = perfilInstagram(v);
+      if (c.name === "links") v = v.split(/\n+/).map(function (x) { return siteCompleto(x.trim()); }).filter(Boolean).join("\n");
+      dados[c.name] = v; resumo.push([rotulo(c), v]);
+    });
+    var origem = "";
+    try { var ref = new URL(document.referrer); if (ref.origin === location.origin) origem = ref.pathname.replace(raiz, "").split("/")[0] || "inicio"; } catch (e) {}
+    var cat = tipo === "novo-registro" ? $("pt-categoria").value : (tipo === "correcao" ? ($("pt-categoria_registro").value || "") : "");
+    if (tipo === "novo-registro") resumo.unshift(["Categoria", rotuloCategoria(cat)]);
+    return { payload: { formulario: tipo, categoria: cat, id_envio: idEnvio, aberto_em: abertoEm, origem: origem || (params.get("origem") || ""),
+      id_registro: $("pt-id-registro") ? $("pt-id-registro").value : "", campos: dados, website: $("pt-website").value }, resumo: resumo };
+  }
+  function estado(qual, simulado) {
+    form.hidden = qual !== "form";
+    $("pt-confirmacao").hidden = qual !== "ok";
+    $("pt-falha").hidden = qual !== "falha";
+    $("pt-simulado").hidden = !(qual === "ok" && simulado);
+    $("pt-simulado-falha").hidden = !(qual === "falha" && simulado);
+    var alvo = qual === "ok" ? $("pt-confirmacao") : qual === "falha" ? $("pt-falha") : null;
+    if (alvo) { alvo.scrollIntoView({ block: "start" }); alvo.focus(); }
+  }
+  function ocupado(sim) {
+    var b = $("pt-enviar"), t = $("pt-tentar");
+    b.disabled = sim; t.disabled = sim;
+    if (sim) { b.setAttribute("data-texto", b.textContent); b.textContent = "Enviando…"; } else if (b.getAttribute("data-texto")) b.textContent = b.getAttribute("data-texto");
+    $("pt-status").textContent = sim ? "Enviando" : "";
+  }
+  function resposta(m) {
+    var s = (m.payload.formulario === "novo-registro" ? "Novo registro" : m.payload.formulario === "correcao" ? "Correção" : "Sugestão de pauta");
+    $("pt-resumo-tipo").textContent = s;
+    var dl = $("pt-resumo-dados"); dl.textContent = "";
+    m.resumo.forEach(function (l) { var dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = l[0]; dd.textContent = l[1]; dl.appendChild(dt); dl.appendChild(dd); });
+  }
+  function enviar(m) {
+    ocupado(true);
+    function fim(ok, simulado) { ocupado(false); if (ok) { resposta(m); estado("ok", simulado); } else estado("falha", simulado); }
+    if (!cfg.envio) {
+      if (!cfg.teste) { fim(false, false); return; }  // produção sem endereço: nunca confirmar
+      var sim = params.get("simular");
+      setTimeout(function () { fim(sim !== "erro" && sim !== "demora", true); }, sim === "demora" ? cfg.tempoLimite * 1000 : 700);
+      return;
+    }
+    var ctl = window.AbortController ? new AbortController() : null;
+    var relogio = setTimeout(function () { if (ctl) ctl.abort(); }, cfg.tempoLimite * 1000);
+    fetch(cfg.envio, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(m.payload), signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { clearTimeout(relogio); fim(!!(d && d.recebido === true), false); })
+      .catch(function () { clearTimeout(relogio); fim(false, false); });
+  }
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if ($("pt-enviar").disabled || !validar()) return;
+    var m = montar();
+    if (ultimoPayload && JSON.stringify(m.payload.campos) !== JSON.stringify(ultimoPayload.payload.campos)) {
+      idEnvio = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2, 10);
+      m.payload.id_envio = idEnvio;  // conteúdo revisado depois de uma falha: é outro envio
+    }
+    ultimoPayload = m;
+    enviar(ultimoPayload);
+  });
+  $("pt-tentar").addEventListener("click", function () { if (ultimoPayload) enviar(ultimoPayload); });  // mesmo ID do envio
+  $("pt-revisar").addEventListener("click", function () { estado("form"); $("pt-enviar").focus(); });
+})();
