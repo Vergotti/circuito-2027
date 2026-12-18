@@ -177,6 +177,7 @@ ESTADOS = f"""<section class="pt-estado" id="pt-confirmacao" tabindex="-1" hidde
 <p class="pt-lead">A conexão falhou ou o envio não foi confirmado. O que você preencheu continua guardado nesta página.</p>
 <p class="pt-simulado" id="pt-simulado-falha" hidden>Ambiente de testes: falha simulada. Nada foi gravado.</p>
 <div class="pt-acoes"><button class="btn red" type="button" id="pt-tentar">Tentar novamente</button><button class="btn ghost" type="button" id="pt-revisar">Revisar o preenchimento</button></div>
+<p class="sr-only" id="pt-status-falha" role="status" aria-live="polite"></p>
 <p class="pt-alternativo">Se a falha continuar, fale com a redação pelo Instagram <a href="{INSTAGRAM}" target="_blank" rel="noopener noreferrer">@circuitodovinil<span class="sr-only"> (abre em nova aba)</span></a>.</p>
 </section>"""
 

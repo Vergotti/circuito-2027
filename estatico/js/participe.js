@@ -191,10 +191,16 @@
     if (alvo) { alvo.scrollIntoView({ block: "start" }); alvo.focus(); }
   }
   function ocupado(sim) {
-    var b = $("pt-enviar"), t = $("pt-tentar");
-    b.disabled = sim; t.disabled = sim;
-    if (sim) { b.setAttribute("data-texto", b.textContent); b.textContent = "Enviando…"; } else if (b.getAttribute("data-texto")) b.textContent = b.getAttribute("data-texto");
-    $("pt-status").textContent = sim ? "Enviando" : "";
+    // Revisão 3: o envio inicial e a nova tentativa mostram "Enviando…" no botão usado, ficam desabilitados e são anunciados
+    [$("pt-enviar"), $("pt-tentar")].forEach(function (b) {
+      if (!b.getAttribute("data-texto")) b.setAttribute("data-texto", b.textContent);
+      b.disabled = sim;
+      b.textContent = sim ? "Enviando…" : b.getAttribute("data-texto");
+      if (sim) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
+    });
+    // região de anúncio visível no momento: a do formulário ou a da tela de falha (a do formulário fica oculta junto com ele)
+    $("pt-status").textContent = sim && !form.hidden ? "Enviando" : "";
+    $("pt-status-falha").textContent = sim && form.hidden ? "Enviando nova tentativa" : "";
   }
   function resposta(m) {
     var s = (m.payload.formulario === "novo-registro" ? "Novo registro" : m.payload.formulario === "correcao" ? "Correção" : "Sugestão de pauta");
@@ -229,6 +235,6 @@
     ultimoPayload = m;
     enviar(ultimoPayload);
   });
-  $("pt-tentar").addEventListener("click", function () { if (ultimoPayload) enviar(ultimoPayload); });  // mesmo ID do envio
+  $("pt-tentar").addEventListener("click", function () { if (ultimoPayload && !$("pt-tentar").disabled) enviar(ultimoPayload); });  // mesmo ID do envio
   $("pt-revisar").addEventListener("click", function () { estado("form"); $("pt-enviar").focus(); });
 })();
