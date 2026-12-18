@@ -84,6 +84,12 @@ ARMADILHA = ('<div class="pt-armadilha" aria-hidden="true"><label for="pt-websit
              '<input id="pt-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>')
 
 
+CONSENTIMENTO = {
+    "pauta": "Ao enviar, você concorda que a redação avalie a sugestão de pauta e utilize as informações fornecidas para fins de apuração editorial. Seus dados de contato não são publicados.",
+}
+CONSENTIMENTO_PADRAO = "Ao enviar, você concorda que a redação confira as informações e, se aprovadas, publique os dados do evento ou do estabelecimento. Seus dados de contato não são publicados."
+
+
 def formulario(tipo, grupos, botao="Enviar para a curadoria"):
     return f"""<form class="pt-form" id="pt-form" data-formulario="{tipo}" novalidate>
 <p class="pt-obrig">Campos com <span aria-hidden="true">*</span> são obrigatórios.</p>
@@ -92,7 +98,7 @@ def formulario(tipo, grupos, botao="Enviar para a curadoria"):
 <datalist id="pt-municipios"></datalist>
 <div class="pt-acoes"><button class="btn red" type="submit" id="pt-enviar">{e(botao)}</button>
 <a class="btn ghost" href="../">Voltar</a>
-<p class="pt-fino">Ao enviar, você concorda que a redação confira as informações e, se aprovadas, publique os dados do evento ou do estabelecimento. Seus dados de contato não são publicados. <a href="../../privacidade/">Política de privacidade</a></p></div>
+<p class="pt-fino">{e(CONSENTIMENTO.get(tipo, CONSENTIMENTO_PADRAO))} <a href="../../privacidade/">Política de privacidade</a></p></div>
 <p class="sr-only" id="pt-status" role="status" aria-live="polite"></p>
 </form>"""
 
@@ -108,12 +114,12 @@ def form_novo():
         campo("horario", "Horário", cats="feira", dica="Ex.: sábado, das 9h às 18h. Feiras mensais ou semanais: descreva aqui."),
         campo("entrada", "Entrada", tipo="select", opcoes=ENTRADA, cats="feira"),
         campo("local", "Local e endereço", obrig=True, largo=True, cats="feira", dica="Nome do lugar, rua e número, como na divulgação."),
-        campo("organizador", "Organizador", cats="feira"),
+        campo("organizador", "Organizador", cats="feira", largo=True),
         campo("endereco", "Endereço", obrig=True, largo=True, cats="loja-fisica bar", dica="Rua, número e bairro."),
-        campo("classificacao", "Classificação sugerida", tipo="select", opcoes=CLASSES_BAR, cats="bar"),
+        campo("classificacao", "Classificação sugerida", tipo="select", opcoes=CLASSES_BAR, cats="bar", largo=True),
         campo("caracteristicas", "Características", tipo="textarea", limite="texto", cats="bar", dica="Como o disco de vinil aparece na casa."),
         campo("feira_organizada", "Feira que organiza", cats="organizador", largo=True),
-        campo("tipo_fabricacao", "Tipo de fabricação", cats="fabricante", dica="Ex.: prensagem de discos, toca-discos, acessórios."),
+        campo("tipo_fabricacao", "Tipo de fabricação", cats="fabricante", largo=True, dica="Ex.: prensagem de discos, toca-discos, acessórios."),
         campo("descricao", "Descrição", tipo="textarea", limite="texto", cats="organizador leilao fabricante"),
         campo("observacoes", "Observações", tipo="textarea", limite="texto", cats="loja-fisica loja-online"),
         campo("instagram", "Instagram", dica="@perfil ou o link do perfil.", extra="autocapitalize=\"off\""),
@@ -137,7 +143,7 @@ def form_correcao():
         campo("nome", "Nome do registro", obrig=True, dica="Nome da feira, da loja ou do lugar."),
         local(obrig=False),
         campo("link_pagina", "Link da página no Circuito", largo=True, dica="Se você não veio pela ficha, cole aqui o endereço da página.", extra="inputmode=\"url\" autocapitalize=\"off\""),
-        campo("mudanca", "O que precisa mudar", tipo="select", opcoes=MUDANCAS),
+        campo("mudanca", "O que precisa mudar", tipo="select", opcoes=MUDANCAS, largo=True),
         campo("informacao", "Informação atualizada", tipo="textarea", obrig=True, limite="texto", dica="Escreva o dado como ele deve ficar."),
         campo("fonte", "Link da fonte", largo=True, dica="Onde a informação pode ser conferida.", extra="inputmode=\"url\" autocapitalize=\"off\""),
     ])
@@ -199,7 +205,7 @@ def pagina_form(base, tipo, form, teste):
            "categorias": [[k, r, a] for k, r, a in CATEGORIAS]}
     return f"""<div class="limite pt-pagina" data-participe>
 {c.trilha(base, [("Início", ""), ("Participe", "participe/"), (curto, None)])}
-<div class="page-head"><div><p class="kicker">05 PARTICIPE · {e(curto.upper())}</p><h1>{e(titulo)}</h1></div><p class="desc">{e(sub)}</p></div>
+<div class="page-head pt-head-{tipo}"><div><p class="kicker">05 PARTICIPE · {e(curto.upper())}</p><h1>{e(titulo)}</h1></div><p class="desc">{e(sub)}</p></div>
 <div class="pt-layout">{lado}<div class="pt-principal">{form}{ESTADOS}</div></div>
 </div>
 <script type="application/json" id="pt-config">{json.dumps(cfg, ensure_ascii=False).replace("<", "\\u003c")}</script>"""
