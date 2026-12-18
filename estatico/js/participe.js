@@ -1,8 +1,9 @@
-/* Circuito do Vinil BR 2027 · Participe (operação 6.1)
+/* Circuito do Vinil BR 2027 · Participe (operações 6.1 e 6.3)
    Formulários de novo registro, correção e pauta: categorias, sugestão de município, registro identificado pela ficha,
    validação, confirmação e falha na mesma página. Nada é gravado no aparelho.
-   Envio real só com o endereço do Apps Script (operação 6.3). Sem endereço: simulação no endereço de testes e falha
-   em produção, nunca uma confirmação falsa. */
+   Envio (6.3): JSON em texto simples para o Apps Script, que só responde "recebido" depois de gravar. Antes do envio,
+   a página pede ao script uma ficha assinada, ligada ao ID do envio, que mede o tempo mínimo no relógio do servidor.
+   Sem endereço configurado: falha, nunca uma confirmação falsa. No endereço de testes, ?simular= mostra os estados sem gravar. */
 (function () {
   "use strict";
   var raiz = document.documentElement.getAttribute("data-base") || "/";
@@ -208,21 +209,52 @@
     var dl = $("pt-resumo-dados"); dl.textContent = "";
     m.resumo.forEach(function (l) { var dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = l[0]; dd.textContent = l[1]; dl.appendChild(dt); dl.appendChild(dd); });
   }
+  /* Ficha do envio (6.3): pedida ao script na primeira interação com o formulário (ou no envio, se ainda não houver),
+     ligada ao ID do envio e assinada pelo servidor. O script só aceita o envio 3 segundos depois de emitir a ficha;
+     a página espera o que faltar, para que uma pessoa nunca seja barrada. */
+  var simulando = !cfg.envio || (cfg.teste && !!params.get("simular"));
+  var fichas = {}, FICHA_ESPERA = 3200, FICHA_VALIDADE = 12 * 3600 * 1000;
+  function comPrazo(url, opcoes) {
+    var ctl = window.AbortController ? new AbortController() : null;
+    var relogio = setTimeout(function () { if (ctl) ctl.abort(); }, cfg.tempoLimite * 1000);
+    if (ctl) opcoes.signal = ctl.signal;
+    return fetch(url, opcoes).then(function (r) { return r.json(); })
+      .then(function (d) { clearTimeout(relogio); return d; }, function (erro) { clearTimeout(relogio); throw erro; });
+  }
+  function pedirFicha(id) {
+    var f = fichas[id];
+    if (f && (f.promessa || Date.now() - f.obtidaEm < FICHA_VALIDADE)) return f.promessa || Promise.resolve(f);
+    f = fichas[id] = {};
+    f.promessa = comPrazo(cfg.envio + "?acao=ficha&id=" + encodeURIComponent(id), { method: "GET" }).then(function (d) {
+      if (!d || typeof d.ficha !== "string") throw new Error("ficha");
+      f.valor = d.ficha; f.obtidaEm = Date.now(); f.promessa = null;
+      return f;
+    }, function (erro) { delete fichas[id]; throw erro; });
+    return f.promessa;
+  }
+  if (!simulando) {
+    var antecipar = function () { form.removeEventListener("focusin", antecipar); pedirFicha(idEnvio).catch(function () {}); };
+    form.addEventListener("focusin", antecipar);
+  }
   function enviar(m) {
     ocupado(true);
     function fim(ok, simulado) { ocupado(false); if (ok) { resposta(m); estado("ok", simulado); } else estado("falha", simulado); }
-    if (!cfg.envio) {
-      if (!cfg.teste) { fim(false, false); return; }  // produção sem endereço: nunca confirmar
+    if (simulando) {
+      if (!cfg.teste) { fim(false, false); return; }  // sem endereço fora do ambiente de testes: nunca confirmar
       var sim = params.get("simular");
       setTimeout(function () { fim(sim !== "erro" && sim !== "demora", true); }, sim === "demora" ? cfg.tempoLimite * 1000 : 700);
       return;
     }
-    var ctl = window.AbortController ? new AbortController() : null;
-    var relogio = setTimeout(function () { if (ctl) ctl.abort(); }, cfg.tempoLimite * 1000);
-    fetch(cfg.envio, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(m.payload), signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { clearTimeout(relogio); fim(!!(d && d.recebido === true), false); })
-      .catch(function () { clearTimeout(relogio); fim(false, false); });
+    var id = m.payload.id_envio;
+    pedirFicha(id).then(function (f) {
+      m.payload.ficha = f.valor;
+      return new Promise(function (pronto) { setTimeout(pronto, Math.max(0, FICHA_ESPERA - (Date.now() - f.obtidaEm))); });
+    }).then(function () {
+      return comPrazo(cfg.envio, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(m.payload) });
+    }).then(function (d) {
+      if (d && d.erro === "ficha") delete fichas[id];  // ficha recusada ou vencida: a nova tentativa pede outra, com o mesmo ID
+      fim(!!(d && d.recebido === true), false);
+    }).catch(function () { fim(false, false); });
   }
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();

@@ -191,7 +191,7 @@ def conteudo(base, aba, r, registros, tabela_ibge, ctx):
         if l:
             servicos.append(f'<a class="btn ghost" href="{base}{l["_url"]}">Ficha da loja</a>')
     servicos.append('<button class="btn ghost" type="button" data-compartilhar>Compartilhar</button>')
-    servicos.append(f'<a class="btn ghost" href="{base}participe/correcao/?id={quote(r["_id"])}">Corrigir informação</a>')
+    servicos.append(f'<a class="btn ghost" href="{c.link_correcao(base, r)}">Corrigir informação</a>')
 
     mapa_html, nota = mapa_ficha(aba, r, registros, tabela_ibge)
 

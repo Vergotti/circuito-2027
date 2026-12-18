@@ -160,7 +160,7 @@ def conteudo_componentes(base, registros, tabela_ibge):
 <div class="rows">{"".join(c.linha_loja_iniciais(base, r) for r in lojas[:2])}</div>
 <h3 class="t-titulo" style="font-size:25px;margin:28px 0 10px">Trilha, filtros ativos e estado vazio · referência: Conheça e Explore</h3>
 {c.filtros_ativos(base, [("Estado: SP", "lojas/"), ("Cidade: Campinas, SP", "lojas/?estado=SP")], "lojas/")}
-<div style="margin-top:16px">{c.estado_vazio(base, "Nenhum registro com esses filtros", "Troque a cidade, limpe a busca ou indique o lugar que falta.", [("Limpar filtros", "lojas/"), ("Indicar um lugar", "participe/novo-registro/")])}</div>
+<div style="margin-top:16px">{c.estado_vazio(base, "Nenhum registro com esses filtros", "Troque a cidade, limpe a busca ou indique o lugar que falta.", [("Limpar filtros", "lojas/"), ("Indicar um lugar", "participe/novo-registro/?categoria=loja-fisica")])}</div>
 </section>
 <section class="block tint" aria-label="Fichas"><div class="limite">
 <h2 class="t-titulo" style="font-size:25px;margin:0 0 18px">Fichas · referência: Conheça</h2>
@@ -526,11 +526,11 @@ def main():
                       mod_monitor.data_texto(datetime.datetime.fromisoformat(info_mon["dados_em"])), conheca.CLASSES_BAR)
     paginas += 1
     log("   Fontes e metodologia: /monitor/metodologia/")
-    # Operação 6.1: Participe, página principal e três formulários, sem envio real
+    # Operações 6.1 e 6.3: Participe, página principal e três formulários, com envio para a planilha de contribuições
     import participe
     cont_p = participe.gerar(base_path, RAIZ, saida, gravar, teste)
     paginas += cont_p["paginas"]
-    log(f"   Participe: {cont_p['paginas']} páginas · municípios para sugestão {cont_p['municipios']} em {cont_p['ufs']} UFs · envio real: {'ativo' if cont_p['envio'] else 'desativado (operação 6.3)'}")
+    log(f"   Participe: {cont_p['paginas']} páginas · municípios para sugestão {cont_p['municipios']} em {cont_p['ufs']} UFs · envio real: {'ativo' if cont_p['envio'] else 'desativado (PARTICIPE_ENVIO vazio)'}")
     PM = dados_mon["placar"]
     diverg = []
     placar_home = {r: n for n, r in cont_h["placar"]}

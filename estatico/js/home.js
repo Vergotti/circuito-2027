@@ -51,7 +51,7 @@
     carregarLojas().then(function (j) {
       var l = window.CircuitoDestaquesCidade(j.registros, cid.ibge, j.meta.hoje);
       if (!l.length) {
-        blocoL.querySelector("[data-linhas]").innerHTML = '<p class="empty">Nenhuma loja ' + esc(escopo) + ' neste recorte. Conhece uma loja aí? <a class="linkbtn" href="' + RAIZ + 'participe/">Indicar um lugar →</a></p>';
+        blocoL.querySelector("[data-linhas]").innerHTML = '<p class="empty">Nenhuma loja ' + esc(escopo) + ' neste recorte. Conhece uma loja aí? <a class="linkbtn" href="' + RAIZ + 'participe/novo-registro/?categoria=loja-fisica">Indicar um lugar →</a></p>';
         return;
       }
       blocoL.querySelector("[data-linhas]").innerHTML = l.map(function (r) { return linhaLoja(r); }).join("");

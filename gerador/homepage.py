@@ -163,10 +163,10 @@ def gerar(registros, tabela_ibge, hoje, base, raiz, gravar, leia_principal=None,
 <a class="btn red" href="{base}monitor/">Entrar no Monitor →</a></div></div></div></section>
 <section class="block limite" id="participe">{sec_head("05", "Participe", e(textos.texto("participe")))}
 <div class="part-grid">
-<a href="{base}participe/"><b>Enviar uma feira</b><span class="pd">Data, cidade, local e organização de uma próxima edição.</span></a>
-<a href="{base}participe/"><b>Indicar um lugar</b><span class="pd">Loja física, loja online, bar de escuta ou outra iniciativa.</span></a>
-<a href="{base}participe/"><b>Corrigir informação</b><span class="pd">Atualize cadastro, endereço, data ou horário de um registro.</span></a>
-<a href="{base}participe/"><b>Falar com a redação</b><span class="pd">Sugira uma pauta ou fale sobre parcerias e publicidade.</span></a></div>
+<a href="{base}participe/novo-registro/?categoria=feira"><b>Enviar uma feira</b><span class="pd">Data, cidade, local e organização de uma próxima edição.</span></a>
+<a href="{base}participe/novo-registro/?categoria=loja-fisica"><b>Indicar um lugar</b><span class="pd">Loja física, loja online, bar de escuta ou outra iniciativa.</span></a>
+<a href="{base}participe/correcao/"><b>Corrigir informação</b><span class="pd">Atualize cadastro, endereço, data ou horário de um registro.</span></a>
+<a href="{base}participe/pauta/"><b>Falar com a redação</b><span class="pd">Sugira uma pauta ou fale sobre parcerias e publicidade.</span></a></div>
 <div class="newsletter"><div><h3>Newsletter do Circuito</h3><p>A agenda do fim de semana e as publicações de Leia, pelo Substack.</p></div>
 <a class="btn red" href="https://circuitovinil.substack.com/subscribe" target="_blank" rel="noopener noreferrer">Assinar a newsletter<span class="sr-only"> (abre em nova aba)</span></a></div></section>"""
     gravar("index.html", corpo, titulo="Circuito do Vinil BR · o maior mapeamento do vinil no Brasil",

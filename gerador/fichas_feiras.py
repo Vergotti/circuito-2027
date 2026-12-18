@@ -200,7 +200,7 @@ def conteudo(base, r, s, tabela_ibge, org, relac, tem_agenda):
     if ig:  # padrão do Conheça para todo o site: só a palavra INSTAGRAM, sem perfil; nome no rótulo para leitores de tela
         servicos.append(f'<a class="btn" href="{ig}" target="_blank" rel="noopener noreferrer" aria-label="Instagram de {e(nome)} (abre em nova aba)">INSTAGRAM</a>')
     servicos.append('<button class="btn ghost" type="button" data-compartilhar>Compartilhar</button>')
-    correcao = f'{base}participe/correcao/?id={quote(r["_id"])}'
+    correcao = c.link_correcao(base, r)
     servicos.append(f'<a class="btn ghost" href="{correcao}">Corrigir informação</a>')
 
     pt = coordenadas(r)

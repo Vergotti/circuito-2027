@@ -1,4 +1,4 @@
-"""Participe (operação 6.1): página principal e três formulários, sem envio real.
+"""Participe (operações 6.1 e 6.3): página principal e três formulários, com envio para a planilha de contribuições.
 
 Referências: Avaliação técnica do Participe v1.1 (especificação definitiva, aprovada em 12/12/2026), wireframe do
 Participe (estrutura e navegação) e a identidade visual do Circuito 2027.
@@ -10,10 +10,12 @@ Participe (estrutura e navegação) e a identidade visual do Circuito 2027.
 - /participe/pauta/           sugestão de pauta
 Confirmação e falha aparecem na própria página do formulário, sem endereço próprio.
 
-Envio: ENDERECO_ENVIO vazio nesta operação. No endereço de testes, a página simula a resposta (?simular=erro ou
-?simular=demora para ver a falha); na raiz do domínio, sem endereço configurado, a página mostra a falha e nunca uma
-confirmação. O envio real entra na operação 6.3, com o endereço do Apps Script publicado na 6.2.
-Nenhum dado é gravado no aparelho nem enviado a outro lugar nesta operação.
+Envio (operação 6.3): os formulários enviam ao aplicativo da web do Apps Script (planilha privada de contribuições,
+operação 6.2), que responde {"recebido": true} só depois de gravar. Antes do primeiro envio, a página pede ao script uma
+ficha assinada, ligada ao ID do envio, que mede no relógio do servidor o tempo mínimo de 3 segundos.
+No endereço de testes, ?simular=recebido, ?simular=erro e ?simular=demora continuam disponíveis para conferir os estados
+sem gravar nada. A variável de ambiente PARTICIPE_ENVIO troca o endereço; vazia, desliga o envio (a página mostra a falha,
+nunca uma confirmação). Nada é gravado no aparelho.
 """
 import html
 import json
@@ -24,7 +26,11 @@ import textos
 
 e = html.escape
 
-ENDERECO_ENVIO = ""  # endereço do aplicativo da web do Apps Script (operação 6.3)
+# endereço do aplicativo da web do Apps Script implantado na operação 6.2 (não é segredo: as proteções rodam no script)
+ENDERECO_PADRAO = "https://script.google.com/macros/s/AKfycbxEJqStmrqDUUihOCn2uo5QQltY4r8xrOTUJxoMho7CeyWgQA1Jr6ahVzGgGzXo7UgSEw/exec"
+ENDERECO_ENVIO = os.environ.get("PARTICIPE_ENVIO", ENDERECO_PADRAO).strip()
+if ENDERECO_ENVIO and not ENDERECO_ENVIO.startswith("https://script.google.com/macros/s/"):
+    raise SystemExit("PARTICIPE_ENVIO precisa ser um endereço https://script.google.com/macros/s/.../exec")
 SUBSTACK = "https://circuitovinil.substack.com/subscribe"
 INSTAGRAM = "https://www.instagram.com/circuitodovinil/"
 LIMITES = {"linha": 200, "texto": 2000, "pauta": 4000}

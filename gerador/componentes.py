@@ -55,6 +55,17 @@ def atribuir_enderecos(registros):
             r["_url"] = f"{ROTA_CATEGORIA[aba]}/{candidato}/"
 
 
+# Operação 6.3: código da categoria no formulário de correção, para o ?id= nunca ser ambíguo entre categorias
+CODIGO_PARTICIPE = {"feiras": "feira", "lojas": "loja-fisica", "lojas-online": "loja-online", "bares-de-escuta": "bar",
+                    "organizadores": "organizador", "leiloes": "leilao", "fabricantes": "fabricante"}
+
+
+def link_correcao(base, r):
+    """Endereço de "Corrigir informação" de uma ficha: ID do registro e categoria."""
+    cod = CODIGO_PARTICIPE.get(r.get("_url", "").split("/")[0], "")
+    return f'{base}participe/correcao/?id={quote(r["_id"])}' + (f"&amp;categoria={cod}" if cod else "")
+
+
 def instagram_url(valor):
     v = str(valor or "").strip()
     if not v:
@@ -202,7 +213,7 @@ def ficha(base, aba, r, rotulo_categoria):
     if site:
         servicos.append(f'<a class="btn" href="{e(site)}" target="_blank" rel="noopener noreferrer">Site oficial<span class="sr-only"> (abre em nova aba)</span></a>')
     servicos.append(f'<button class="btn ghost" type="button" data-compartilhar>Compartilhar</button>')
-    servicos.append(f'<a class="btn ghost" href="{base}participe/correcao/?id={quote(r["_id"])}">Corrigir informação</a>')
+    servicos.append(f'<a class="btn ghost" href="{link_correcao(base, r)}">Corrigir informação</a>')
     return (f'<article class="ficha"><div class="ficha-top">{tags}</div>'
             f'<h1>{e(nome)}</h1>{bloco_end}{bloco_txt}'
             f'<dl class="ficha-info">{dl}</dl><div class="service-row">{"".join(servicos)}</div></article>')
