@@ -5,50 +5,68 @@ ALLOWLIST aprovada em 13/12/2026 (Etapa 1, operação 1.4).
 - "calculo": colunas usadas em cálculos ou nos dados públicos dos mapas, sem aparecer como texto.
 Qualquer coluna fora destas listas é descartada na leitura e nunca chega a arquivo algum.
 Coluna nova na planilha fica excluída por padrão até sua publicação ser aprovada.
+
+Operação 4.6: "opcionais" são colunas lidas quando existem, sem interromper a geração quando faltam.
+A coluna ID (no fim de cada aba do mapeamento) é o endereço permanente da ficha; ver gerador/ids.py.
+As colunas novas das feiras (Data final, Horário, Entrada, Latitude e Longitude) ficam fora da lista
+de propósito: criadas vazias e sem leitura até depois do lançamento.
 """
+
+COLUNA_ID = "ID"
 
 ALLOWLIST = {
     "Feiras": {
         "publicar": ["Nome do Evento", "Estado", "Cidade", "Data", "Local", "Organizador", "Instagram", "Tipo", "Observações"],
         "calculo": ["Destaque"],
         "uf": "Estado", "cidade": "Cidade", "nome": "Nome do Evento",
+        "opcionais": [COLUNA_ID],
     },
     "Lojas": {
         "publicar": ["Nome", "Estado", "Cidade", "Endereço", "Bairro", "Instagram", "Observações"],
         "calculo": ["Latitude", "Longitude"],
         "uf": "Estado", "cidade": "Cidade", "nome": "Nome",
+        "opcionais": [COLUNA_ID],
     },
     "Lojas Online": {
         "publicar": ["Nome", "Cidade", "Estado", "Site", "Instagram", "Observações"],
         "calculo": [],
         "uf": "Estado", "cidade": "Cidade", "nome": "Nome",
+        "opcionais": [COLUNA_ID],
     },
     "Organizadores": {
         # "Email" é de uso interno exclusivo: fora desta lista de propósito.
         "publicar": ["Nome", "Cidade", "Estado", "Feira principal", "Instagram", "Bio", "Site"],
         "calculo": [],
         "uf": "Estado", "cidade": "Cidade", "nome": "Nome",
+        "opcionais": [COLUNA_ID],
     },
     "Bares de Escuta": {
         "publicar": ["Nome", "Cidade", "UF", "Endereço", "Bairro", "Instagram", "Tipo"],
         "calculo": ["Latitude", "Longitude"],
         "uf": "UF", "cidade": "Cidade", "nome": "Nome",
+        "opcionais": [COLUNA_ID],
     },
     "Leiloes": {
         "publicar": ["Nome", "Cidade", "Estado", "Site", "Instagram", "Descrição"],
         "calculo": [],
         "uf": "Estado", "cidade": "Cidade", "nome": "Nome",
+        "opcionais": [COLUNA_ID],
     },
     "Fabricantes": {
         "publicar": ["Nome", "Cidade", "Estado", "Instagram", "Site", "Tipo", "Descrição"],
         "calculo": [],
         "uf": "Estado", "cidade": "Cidade", "nome": "Nome",
+        "opcionais": [COLUNA_ID],
     },
     "Guia": {"publicar": ["Título", "Data", "Resumo", "Link", "Imagem"], "calculo": [], "nome": "Título"},
     "Na Agulha": {"publicar": ["Título", "Data", "Resumo", "Link"], "calculo": ["Tipo"], "nome": "Título"},
     "No Lado B": {"publicar": ["Título", "Subtítulo", "Link", "Imagem", "Data"], "calculo": [], "nome": "Título"},
     # "LEIA-ME": fora da publicação (aba inteira).
 }
+
+# Abas de controle interno da planilha-mãe (Operação 4.6). Não são lidas: o registro de IDs só guarda IDs, que já
+# são endereços públicos, datas e o nome das abas, e não pode virar valor protegido na varredura.
+ABAS_CONTROLE = ("Registro de IDs",)
 
 # Abas antigas do Leia (operação 5.5). O site novo não publica nada delas: o Leia vem da planilha editorial. Continuam na
 # lista só para que seus textos, já públicos no site atual, não sejam tratados como dado interno. Não entram na trava de

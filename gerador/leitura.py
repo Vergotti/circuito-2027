@@ -12,11 +12,13 @@ Devolve dois conjuntos separados:
 import json
 import os
 
-from config import ALLOWLIST, LEGADO_LEIA
+from config import ABAS_CONTROLE, ALLOWLIST, COLUNA_ID, LEGADO_LEIA
 
 ESCOPO = ["https://www.googleapis.com/auth/spreadsheets.readonly"]
 # Letra da coluna de cada campo autorizado, por aba (para o relatório de pendências citar linha e coluna).
 COLUNAS = {}
+# Abas que têm a coluna ID (Operação 4.6); nas demais, o endereço continua provisório.
+ABAS_COM_ID = set()
 
 
 def _letra(i):
@@ -71,18 +73,24 @@ def _de_xlsx(caminho):
 def ler(xlsx=None):
     brutos = _de_xlsx(xlsx) if xlsx else _de_api()
     registros, protegidos, ausentes = {}, set(), []
+    ABAS_COM_ID.clear()
     for aba, valores in brutos.items():
+        if aba in ABAS_CONTROLE:
+            continue
         cab, linhas = _tabela(valores)
         cfg = ALLOWLIST.get(aba)
         if cfg is None:
             for _, celulas in linhas:
                 protegidos.update(c.strip() for c in celulas)
             continue
-        permitidas = cfg["publicar"] + cfg["calculo"]
+        obrigatorias = cfg["publicar"] + cfg["calculo"]
+        permitidas = obrigatorias + cfg.get("opcionais", [])
         idx = {c: i for i, c in enumerate(cab) if c}
         COLUNAS[aba] = {c: _letra(idx[c]) for c in permitidas if c in idx}
         if aba not in LEGADO_LEIA:
-            ausentes += [f"{aba}: {c}" for c in permitidas if c not in idx]
+            ausentes += [f"{aba}: {c}" for c in obrigatorias if c not in idx]
+        if COLUNA_ID in cfg.get("opcionais", []) and COLUNA_ID in idx:
+            ABAS_COM_ID.add(aba)
         fora = [i for i, c in enumerate(cab) if c not in permitidas]
         lista = []
         for n, celulas in linhas:

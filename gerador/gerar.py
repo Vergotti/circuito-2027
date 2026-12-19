@@ -215,6 +215,40 @@ def main():
         return 1
     log(f"   Abas lidas: {len(registros)} · valores protegidos em memória para conferência: {len(protegidos)}")
 
+    # Operação 4.6: IDs estáveis. Registros sem ID ficam fora antes de qualquer contagem (a trava de queda
+    # protege contra uma coluna ID esvaziada); ID repetido ou fora do formato bloqueia a publicação.
+    import ids
+    import leitura
+    achados_ids, resumo_ids = ids.conferir(registros, leitura.ABAS_COM_ID)
+    for aba, d in resumo_ids.items():
+        if d["modo"] == "ID":
+            log(f"   IDs · {ROTULOS[aba]}: {d['total'] - d['sem_id']} com ID ({d['iguais']} iguais ao endereço provisório), "
+                f"{d['sem_id']} sem ID (fora do site), {d['repetidos']} repetido(s), {d['fora_formato']} fora do formato")
+        else:
+            log(f"   IDs · {ROTULOS[aba]}: sem coluna ID, endereço provisório")
+    resumo_md = os.environ.get("GITHUB_STEP_SUMMARY", "")
+    if resumo_md:
+        with open(resumo_md, "a", encoding="utf-8") as f:
+            f.write("## IDs estáveis\n\n| Categoria | Modo | Registros | Iguais ao provisório | Sem ID (fora do site) | Repetidos | Fora do formato |\n"
+                    "| --- | --- | ---: | ---: | ---: | ---: | ---: |\n")
+            for aba, d in resumo_ids.items():
+                if d["modo"] == "ID":
+                    f.write(f"| {ROTULOS[aba]} | ID | {d['total']} | {d['iguais']} | {d['sem_id']} | {d['repetidos']} | {d['fora_formato']} |\n")
+                else:
+                    f.write(f"| {ROTULOS[aba]} | provisório | {d['total']} | | | | |\n")
+            f.write("\n" + ("**ID repetido, fora do formato ou coluna ID vazia: publicação bloqueada. O site anterior continua no ar.** "
+                             "Veja as linhas no registro da execução (códigos B09 e B10).\n\n" if ids.bloqueado(resumo_ids)
+                             else "**IDs conferidos.**\n\n"))
+    if ids.bloqueado(resumo_ids):
+        for cod, aba, linha, coluna in sorted(achados_ids):
+            if cod in ("B09", "B10"):
+                log(f"   - {cod} · {aba} · linha {linha} · {coluna}")
+        for aba, d in resumo_ids.items():
+            if d["modo"] == "ID" and d["total"] and d["sem_id"] == d["total"]:
+                log(f"   - {ROTULOS[aba]}: coluna ID inteira vazia (rode o preenchimento inicial)")
+        log("   BLOQUEADO: ID repetido, fora do formato ou coluna ID vazia. O site anterior continua no ar.")
+        return 5
+
     log("2. Código IBGE")
     tabela_mun = municipios()
     sem_municipio = enriquecer(registros, tabela_mun)
@@ -236,6 +270,7 @@ def main():
     log("3. Relatório de pendências e trava de queda anormal")
     import pendencias
     achados = pendencias.auditar({a: l for a, l in registros.items() if a not in LEGADO_LEIA}, tabela_mun, norm, agora.date())
+    achados += achados_ids
     niveis = {"Bloqueante": 0, "Alerta": 0, "Informativo": 0}
     for cod, aba, linha, coluna in achados:
         niveis[pendencias.MOTIVOS[cod][0]] += 1
