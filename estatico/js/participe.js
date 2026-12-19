@@ -38,15 +38,29 @@
     aplicarCategoria(params.get("categoria") || "feira");
   }
 
-  /* ---------- sugestão de município (lista do IBGE, baixada só quando a pessoa começa a digitar) ---------- */
-  var municipios = null, pedindo = false;
+  /* ---------- sugestão de município (lista do IBGE, baixada só quando a pessoa começa a digitar) ----------
+     Revisão 2 da 6.3: a lista de sugestões só recebe os municípios que combinam com o que foi digitado (a partir de
+     2 letras, no máximo 12), em vez de todos os da UF de uma vez. Com centenas de opções, o iPhone travava o campo. */
+  var municipios = null, pedindo = false, indice = {}, agendado = 0, MAX_SUGESTOES = 12;
+  function normal(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
   function preencherLista() {
     var uf = $("pt-uf") ? $("pt-uf").value : "", lista = $("pt-municipios");
     if (!lista) return;
     lista.textContent = "";
     if (!municipios || !uf || !municipios[uf]) return;
-    municipios[uf].forEach(function (n) { var o = document.createElement("option"); o.value = n; lista.appendChild(o); });
+    var q = normal($("pt-municipio").value.trim());
+    if (q.length < 2) return;
+    var nomes = indice[uf] || (indice[uf] = municipios[uf].map(function (n) { return [normal(n), n]; }));
+    var inicio = [], meio = [];
+    for (var i = 0; i < nomes.length && inicio.length < MAX_SUGESTOES; i++) {
+      if (nomes[i][0].indexOf(q) === 0) inicio.push(nomes[i][1]);
+      else if (meio.length < MAX_SUGESTOES && nomes[i][0].indexOf(q) > 0) meio.push(nomes[i][1]);
+    }
+    var frag = document.createDocumentFragment();
+    inicio.concat(meio).slice(0, MAX_SUGESTOES).forEach(function (n) { var o = document.createElement("option"); o.value = n; frag.appendChild(o); });
+    lista.appendChild(frag);
   }
+  function agendarLista() { clearTimeout(agendado); agendado = setTimeout(preencherLista, 120); }
   function carregarMunicipios() {
     if (municipios || pedindo) return;
     pedindo = true;
@@ -55,7 +69,7 @@
   }
   if ($("pt-municipio")) {
     $("pt-municipio").addEventListener("focus", carregarMunicipios);
-    $("pt-municipio").addEventListener("input", carregarMunicipios);
+    $("pt-municipio").addEventListener("input", function () { carregarMunicipios(); agendarLista(); });
     $("pt-uf").addEventListener("change", preencherLista);
   }
 
@@ -175,11 +189,21 @@
       if (c.name === "links") v = v.split(/\n+/).map(function (x) { return siteCompleto(x.trim()); }).filter(Boolean).join("\n");
       dados[c.name] = v; resumo.push([rotulo(c), v]);
     });
-    var origem = "";
-    try { var ref = new URL(document.referrer); if (ref.origin === location.origin) origem = ref.pathname.replace(raiz, "").split("/")[0] || "inicio"; } catch (e) {}
+    // Origem (Revisão 2 da 6.3): sempre preenchida. Página do Circuito de onde a pessoa veio ("lojas (ficha)", "feiras",
+    // "participe", "inicio"); "externo: endereço" quando veio de outro site; "direto" sem página anterior
+    // (endereço digitado, favorito, link aberto em outro aplicativo ou nova aba).
+    var origem = "", FICHAS = ["feiras", "lojas", "lojas-online", "bares-de-escuta", "organizadores", "leiloes", "fabricantes"];
+    try {
+      var ref = new URL(document.referrer);
+      if (ref.origin === location.origin) {
+        var partes = ref.pathname.slice(raiz.length).split("/").filter(Boolean);
+        origem = !partes.length ? "inicio" : (FICHAS.indexOf(partes[0]) >= 0 && partes.length > 1 ? partes[0] + " (ficha)" : partes[0]);
+      } else origem = "externo: " + ref.hostname.replace(/^www\./, "");
+    } catch (e) {}
+    origem = origem || params.get("origem") || "direto";
     var cat = tipo === "novo-registro" ? $("pt-categoria").value : (tipo === "correcao" ? ($("pt-categoria_registro").value || "") : "");
     if (tipo === "novo-registro") resumo.unshift(["Categoria", rotuloCategoria(cat)]);
-    return { payload: { formulario: tipo, categoria: cat, id_envio: idEnvio, aberto_em: abertoEm, origem: origem || (params.get("origem") || ""),
+    return { payload: { formulario: tipo, categoria: cat, id_envio: idEnvio, aberto_em: abertoEm, origem: origem,
       id_registro: $("pt-id-registro") ? $("pt-id-registro").value : "", campos: dados, website: $("pt-website").value }, resumo: resumo };
   }
   function estado(qual, simulado) {
