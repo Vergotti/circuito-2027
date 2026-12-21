@@ -602,7 +602,7 @@ div.row .meta{line-height:1.45;margin-top:2px}
 .bar-row b{font-family:var(--dados);text-align:right;font-size:15px}
 .caption{font-family:var(--dados);font-size:11px;line-height:1.65;color:var(--escuro);margin:16px 0 0;border-top:1px solid var(--linha);padding-top:12px}
 .monitor-side{padding:24px 26px;background:var(--preto);color:var(--branco);display:flex;flex-direction:column}
-.monitor-side .tag{background:var(--vermelho);align-self:flex-start}
+.monitor-side .tag{background:var(--vermelho-texto);align-self:flex-start}
 .monitor-side h3{font-family:var(--titulo);font-weight:400;text-transform:uppercase;font-size:27px;margin:4px 0 10px;line-height:1.12}
 .monitor-side p{font-size:14.5px;color:var(--azul);line-height:1.6;margin:0 0 16px}
 .monitor-side ul{list-style:none;margin:0 0 22px;padding:0}
@@ -1518,3 +1518,8 @@ html.com-aviso body{padding-bottom:calc(var(--barra-inferior) + var(--aviso-altu
   html.com-aviso body{padding-bottom:calc(var(--barra-inferior) + var(--aviso-altura,0px) + 10px)}
 }
 @media print{.consent{display:none!important}}
+
+/* Etapa 8 · correção de contraste autorizada pelo editor em 21/12/2026 (WCAG AA, 4,5:1 em texto pequeno).
+   Sobre os fundos azul e azul-claro, o vermelho e o cinza de texto ficam um tom mais escuros (o vermelho #AB3030 já é da paleta);
+   no fundo branco nada muda. Os números decorativos 01 a 05 dos títulos ficam como estão (ocultos para leitores de tela). */
+.agenda-card,.destaque-card,.block.tint,.dashnav,.empty,.fact-grid,.filters,.group-head,.institutional,.lc-guias,.leia-feature,.met-cita,.monitor .catalogo-band,.near-panel,.newsletter,.pt-cartao-news,.pt-ctx,.pt-identificado,.pt-manifesto,.pt-nao,.pt-simulado,.pv-entrada,.pv-palco,.pv-sem,.scores,.stats,.status-banner,.utility-panel,a.row:hover,div.row:hover,.catlist a:hover,.leia-list a:hover,.part-grid a:hover,.monitor .placar .cel:hover,.pt-cartao:hover,.pt-cat:hover{--vermelho-texto:#AB3030;--cinza-texto:#575757}
