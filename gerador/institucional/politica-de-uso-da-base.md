@@ -20,7 +20,7 @@ Ao utilizar dados, indicadores, levantamentos ou informações sistematizadas pe
 
 A forma de atribuição recomendada é:
 
-**Fonte: Circuito do Vinil BR — circuitodovinil.com.br**
+**Fonte: Circuito do Vinil BR, circuitodovinil.com.br**
 
 Sempre que possível, recomenda-se informar também a data de consulta e incluir um link para a página original.
 
