@@ -561,6 +561,11 @@ def main():
                       mod_monitor.data_texto(datetime.datetime.fromisoformat(info_mon["dados_em"])), conheca.CLASSES_BAR)
     paginas += 1
     log("   Fontes e metodologia: /monitor/metodologia/")
+    # Operação 6.4: páginas institucionais, com os textos aprovados pelo editor (gerador/institucional/*.md)
+    import paginas_institucionais
+    feitas = paginas_institucionais.gerar(base_path, gravar)
+    paginas += len(feitas)
+    log(f"   Páginas institucionais: {', '.join('/' + u for u in feitas)} · privacidade com GA4: {'sim' if paginas_institucionais.MEDICAO_GA4 else 'não (contingência)'}")
     # Operações 6.1 e 6.3: Participe, página principal e três formulários, com envio para a planilha de contribuições
     import participe
     cont_p = participe.gerar(base_path, RAIZ, saida, gravar, teste)

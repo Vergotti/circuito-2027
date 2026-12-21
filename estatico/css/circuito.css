@@ -986,6 +986,7 @@ div.row .meta{line-height:1.45;margin-top:2px}
   .met-sumario li:nth-child(odd) a{padding-left:0}
   .met-bloco{grid-template-columns:1fr;padding:40px 0 44px}
   .met-cab{position:static;margin-bottom:22px}
+  .inst-intro .met-cab{display:none}
 }
 @media (max-width:680px){
   .met-corpo{padding:0 18px 18px}

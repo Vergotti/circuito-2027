@@ -17,6 +17,10 @@ PADROES = {
     "token de acesso": re.compile(r"\bya29\.[0-9A-Za-z_\-]{20,}"),
     "endereço de e-mail": re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"),
 }
+# Operação 6.4: o e-mail institucional é a única exceção, e só nas duas páginas definidas pelo editor em 21/12
+# (Política de privacidade e Política de uso da base). Em qualquer outro arquivo, continua bloqueando.
+EMAIL_INSTITUCIONAL = "circuitodovinil@gmail.com"
+PAGINAS_COM_EMAIL = (os.sep + os.path.join("privacidade", "index.html"), os.sep + os.path.join("politica-de-uso-da-base", "index.html"))
 # Tudo é tratado como texto (inclusive tipos novos, como .ics), exceto os binários conhecidos abaixo.
 EXTENSOES_BINARIAS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff", ".woff2", ".ttf", ".otf", ".pdf", ".zip", ".gz"}
 
@@ -59,8 +63,11 @@ def varrer(alvos, protegidos, sheet_id=""):
         else:
             texto = bruto.decode("utf-8", errors="replace")
             alvos_padrao = PADROES
+        texto_padroes = texto
+        if caminho.endswith(PAGINAS_COM_EMAIL) and os.path.isfile(caminho):
+            texto_padroes = texto.replace(EMAIL_INSTITUCIONAL, "")
         for tipo, padrao in alvos_padrao.items():
-            if padrao.search(texto):
+            if padrao.search(texto_padroes):
                 problemas.append((caminho, tipo))
         if sheet_id and sheet_id in texto:
             problemas.append((caminho, "ID da planilha-mãe"))
