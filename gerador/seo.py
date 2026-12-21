@@ -64,7 +64,9 @@ def cabecalho(h, url, imagem_padrao):
         img = _meta(h, "og:image")
         alt = _meta(h, "og:image:alt")
         novo.append(f'<meta name="twitter:image" content="{e(html.unescape(img.group(1)) if img else imagem_padrao)}">')
-        novo.append(f'<meta name="twitter:image:alt" content="{e(html.unescape(alt.group(1)) if alt else IMAGEM_ALT)}">')
+        # texto alternativo só quando ele descreve a imagem usada (página com imagem própria sem texto: nenhum)
+        if alt or not img or html.unescape(img.group(1)) == imagem_padrao:
+            novo.append(f'<meta name="twitter:image:alt" content="{e(html.unescape(alt.group(1)) if alt else IMAGEM_ALT)}">')
     if not novo:
         return h
     return h.replace("</title>\n", "</title>\n" + "\n".join(novo) + "\n", 1)
