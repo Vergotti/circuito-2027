@@ -7,7 +7,7 @@ a marcação simples desses arquivos (# título, frase de destaque em negrito, #
 Única complementação autorizada (21/12): o e-mail institucional ao final de "Parcerias e solicitações especiais", na
 Política de uso da base.
 
-Política de privacidade com o GA4 em módulo (decisão de 21/12): MEDICAO_GA4 = True publica o item 6 e o Google Analytics
+Política de privacidade com o GA4 em módulo (decisão de 21/12): config.MEDICAO_GA4 = True publica o item 6 e o Google Analytics
 do item 7 como aprovados na v1.1. Com False (lançamento sem GA4), o item 6 é substituído pelo texto do arquivo
 institucional/privacidade-sem-ga4.md e a linha do Google Analytics sai do item 7. Esse arquivo só existe depois de o
 editor aprovar a redação; sem ele, a geração para com erro, para que nunca se publique um texto não aprovado.
@@ -18,11 +18,11 @@ import re
 import unicodedata
 
 import componentes as c
+import config
 
 e = html.escape
 PASTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "institucional")
 EMAIL = "circuitodovinil@gmail.com"
-MEDICAO_GA4 = True
 
 PAGINAS = [  # endereço, arquivo
     ("sobre/", "sobre.md"),
@@ -33,6 +33,14 @@ PAGINAS = [  # endereço, arquivo
 # complementação autorizada: (arquivo, título da seção, parágrafo acrescentado ao final da seção)
 ACRESCIMOS = {("politica-de-uso-da-base.md", "Parcerias e solicitações especiais"): EMAIL}
 
+# Operação 7.2: área de preferências da medição, ao final do item 6 da Política de privacidade ("controles disponíveis
+# nesta página"). Só existe com a medição ligada; o estado e os botões são atualizados por estatico/js/consentimento.js.
+SECAO_PREFERENCIAS = "6. Cookies e análise de audiência"
+PREFERENCIAS = ('<div class="prefs" id="suas-preferencias" data-preferencias><h3>Suas preferências</h3>'
+                '<p class="prefs-estado" data-preferencias-estado aria-live="polite">Nenhuma escolha registrada neste navegador.</p>'
+                '<div class="prefs-acoes"><button class="btn ghost consent-btn" type="button" data-consentimento="aceitar" aria-pressed="false">Aceitar</button>'
+                '<button class="btn ghost consent-btn" type="button" data-consentimento="recusar" aria-pressed="false">Recusar</button></div></div>')
+
 
 def ler(arquivo):
     with open(os.path.join(PASTA, arquivo), encoding="utf-8") as f:
@@ -42,7 +50,7 @@ def ler(arquivo):
 def texto_privacidade():
     """Texto da Política de privacidade no cenário configurado (módulo do GA4)."""
     t = ler("privacidade.md")
-    if MEDICAO_GA4:
+    if config.MEDICAO_GA4:
         return t
     alternativo = os.path.join(PASTA, "privacidade-sem-ga4.md")
     if not os.path.exists(alternativo):
@@ -128,6 +136,8 @@ def montar(base, arquivo, texto):
         extra = ACRESCIMOS.get((arquivo, tit))
         if extra:
             partes.append(f"<p>{inline(extra)}</p>")
+        if arquivo == "privacidade.md" and tit == SECAO_PREFERENCIAS and config.MEDICAO_GA4:
+            partes.append(PREFERENCIAS)
         ident = ancora(tit) if tit else "apresentacao"
         html_secoes.append(_secao(ident, tit, "".join(partes)))
     corpo = f"""<div class="metodo inst">

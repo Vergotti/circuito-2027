@@ -344,6 +344,12 @@ def main():
     shutil.copy(os.path.join(RAIZ, "estatico", "img", "favicon.ico"), os.path.join(saida, "favicon.ico"))  # endereço padrão dos navegadores
     os.makedirs(os.path.join(saida, "dados"), exist_ok=True)
     teste = base_path != "/"
+    # Operação 7.2: modo da medição em todas as páginas. ativo só na produção; simulado no endereço de testes;
+    # desligado na contingência sem GA4 (config.MEDICAO_GA4 = False).
+    import config as _config
+    import modelo
+    modelo.MEDICAO = "desligado" if not _config.MEDICAO_GA4 else ("simulado" if teste else "ativo")
+    log(f"   Medição (GA4 com consentimento prévio): {modelo.MEDICAO}")
     # Lista de municípios com registro, para o painel de cidade (dado agregado, sem registro individual)
     tabela_ibge = {v["codigo_ibge"]: v for v in municipios().values()}
     import componentes
@@ -565,7 +571,7 @@ def main():
     import paginas_institucionais
     feitas = paginas_institucionais.gerar(base_path, gravar)
     paginas += len(feitas)
-    log(f"   Páginas institucionais: {', '.join('/' + u for u in feitas)} · privacidade com GA4: {'sim' if paginas_institucionais.MEDICAO_GA4 else 'não (contingência)'}")
+    log(f"   Páginas institucionais: {', '.join('/' + u for u in feitas)} · medição: {modelo.MEDICAO}")
     # Operações 6.1 e 6.3: Participe, página principal e três formulários, com envio para a planilha de contribuições
     import participe
     cont_p = participe.gerar(base_path, RAIZ, saida, gravar, teste)

@@ -262,7 +262,15 @@
   }
   function enviar(m) {
     ocupado(true);
-    function fim(ok, simulado) { ocupado(false); if (ok) { resposta(m); estado("ok", simulado); } else estado("falha", simulado); }
+    function fim(ok, simulado) {
+      ocupado(false);
+      if (ok) {
+        resposta(m); estado("ok", simulado);
+        // Operação 7.2: evento de contribuição, sem dado pessoal, só com aceite (consentimento.js decide) e só em envio real
+        if (!simulado && window.circuitoMedicao) window.circuitoMedicao.evento("contribuicao_participe",
+          { formulario: m.payload.formulario || "", categoria: m.payload.categoria || "" });
+      } else estado("falha", simulado);
+    }
     if (simulando) {
       if (!cfg.teste) { fim(false, false); return; }  // sem endereço fora do ambiente de testes: nunca confirmar
       var sim = params.get("simular");

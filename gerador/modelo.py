@@ -6,6 +6,8 @@ Os endereços seguem as URLs curtas aprovadas; páginas ainda não geradas respo
 import datetime
 import html
 
+from config import GA4_ID
+
 PILARES = [("explore", "Explore", "feiras/"), ("conheca", "Conheça", "conheca/"), ("leia", "Leia", "leia/"),
            ("monitor", "Monitor", "monitor/"), ("participe", "Participe", "participe/")]
 
@@ -19,6 +21,26 @@ RODAPE = [
 # Ajuste global do footer (revisão 1): canais externos no quarto grupo, Acompanhe
 RODAPE_EXTERNOS = ("Acompanhe", [("Instagram", "https://www.instagram.com/circuitodovinil/"), ("Substack", "https://circuitovinil.substack.com/")])
 APRESENTACAO = "Uma plataforma independente dedicada à cultura do vinil no Brasil."
+
+# Operação 7.2: medição com consentimento prévio. O gerador define o modo antes de gravar as páginas:
+# "ativo" (produção), "simulado" (endereço de testes: aviso e preferências funcionam, nada vai ao Google) ou
+# "desligado" (contingência sem GA4: sem aviso; o script só apaga cookies analíticos antigos).
+MEDICAO = "simulado"
+# Texto do aviso aprovado pelo editor em 21/12/2026, 14h41.
+AVISO_TITULO = "Sua privacidade importa"
+AVISO_TEXTO = ("Utilizamos cookies de análise para entender como o Circuito é utilizado e melhorar a experiência de navegação. "
+               "Você pode aceitar ou recusar essa medição e alterar sua escolha a qualquer momento.")
+
+
+def aviso(base):
+    if MEDICAO == "desligado":
+        return ""
+    e = html.escape
+    return (f'<section class="consent" id="aviso-privacidade" aria-labelledby="aviso-privacidade-t" hidden>'
+            f'<p class="consent-t" id="aviso-privacidade-t">{e(AVISO_TITULO)}</p>'
+            f'<p class="consent-txt">{e(AVISO_TEXTO)} <a href="{base}privacidade/">Saiba mais</a></p>'
+            f'<div class="consent-acoes"><button class="btn ghost consent-btn" type="button" data-consentimento="aceitar">Aceitar</button>'
+            f'<button class="btn ghost consent-btn" type="button" data-consentimento="recusar">Recusar</button></div></section>\n')
 
 PIN = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
        '<path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>')
@@ -64,7 +86,7 @@ def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=F
     robots = '<meta name="robots" content="noindex, nofollow">\n' if noindex else ""
     desc = f'<meta name="description" content="{e(descricao)}">\n' if descricao else ""
     return f"""<!doctype html>
-<html lang="pt-BR" data-base="{base}">
+<html lang="pt-BR" data-base="{base}" data-medicao="{MEDICAO}"{f' data-ga="{GA4_ID}"' if MEDICAO != "desligado" else ""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -117,6 +139,7 @@ def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=F
 </div>
 </footer>
 <nav class="bottomnav" aria-label="Navegação principal no celular">{pilares}</nav>
+{aviso(base)}<script src="{base}estatico/js/consentimento.js?v={versao('js/consentimento.js')}" defer></script>
 <script src="{base}estatico/js/circuito.js?v={versao('js/circuito.js')}" defer></script>
 {f'<script src="{base}estatico/js/mapa.js?v={versao("js/mapa.js")}" defer></script>' if mapa else ""}{"".join(f'<script src="{base}estatico/js/{j}?v={versao("js/" + j)}" defer></script>' for j in js_extra)}
 </body>

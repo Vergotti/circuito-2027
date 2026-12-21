@@ -29,10 +29,22 @@ SO_AVISO = {"L12": "A09"}
 # Aceitos como aviso apenas na prova de conceito, no endereço de testes (LEIA_PROVA).
 NA_PROVA = {("L10", "Slug"): "A05", ("L01", "Data de publicação"): "A06"}
 
-# Política de conteúdo da página: o navegador só carrega e só conecta ao próprio site. Na etapa 7, o endereço do
-# Google Analytics precisará ser acrescentado aqui.
+# Política de conteúdo da página: o navegador só carrega e só conecta ao próprio site. Operação 7.2: só no modo de
+# medição "ativo" (produção), os endereços do Google Analytics entram, para a tag carregada depois do aceite.
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; "
        "connect-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'self'; base-uri 'none'")
+
+GA_SCRIPT = "https://www.googletagmanager.com"
+GA_CONEXAO = "https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com"
+
+
+def csp():
+    import modelo
+    if modelo.MEDICAO != "ativo":
+        return CSP
+    return (CSP.replace("script-src 'self'", f"script-src 'self' {GA_SCRIPT}")
+               .replace("img-src 'self' data:", f"img-src 'self' data: {GA_CONEXAO}")
+               .replace("connect-src 'self'", f"connect-src 'self' {GA_CONEXAO}"))
 
 
 def data_extenso(valor):
@@ -83,7 +95,7 @@ def cabeca(m, base, site):
     if imagem:
         og += [("og:image", imagem), ("og:image:width", "1200"), ("og:image:height", "630"), ("og:image:alt", reg["Texto alternativo"] or reg["Título"])]
     raiz = f"{base}leia/{m['slug']}/"
-    return (f'<meta http-equiv="Content-Security-Policy" content="{CSP}">\n<link rel="canonical" href="{e(url)}">\n'
+    return (f'<meta http-equiv="Content-Security-Policy" content="{csp()}">\n<link rel="canonical" href="{e(url)}">\n'
             + "".join(f'<meta property="{p}" content="{e(v)}">\n' for p, v in og)
             + f'<meta name="twitter:card" content="{"summary_large_image" if imagem else "summary"}">\n' + jsonld(reg, url, imagem)
             + f'\n<link rel="stylesheet" href="{raiz}materia.css?v={_h(m["css"])}">'
