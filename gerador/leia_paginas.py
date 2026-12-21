@@ -167,7 +167,7 @@ def pagina_arquivada(base):
     texto = (f'<div class="lm lm-topo">{c.trilha(base, [("Início", ""), ("Leia", "leia/"), ("Publicação arquivada", None)])}'
              '<div class="lm-aviso"><h1>Publicação arquivada</h1><p>Esta matéria não está mais disponível no Circuito.</p>'
              f'<a class="btn" href="{base}leia/acervo/">Ver o Acervo</a></div></div>')
-    return pagina(base, "Publicação arquivada · Leia · Circuito do Vinil BR", texto, ativo="leia", noindex=True)
+    return pagina(base, "Publicação arquivada · Leia · Circuito do Vinil BR", texto, ativo="leia", noindex="sempre")
 
 
 # ---------- última versão válida ----------

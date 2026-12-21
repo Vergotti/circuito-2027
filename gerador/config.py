@@ -18,6 +18,9 @@ COLUNA_ID = "ID"
 # MEDICAO_GA4 = False é a contingência de lançamento sem GA4: sem aviso, sem preferências, sem tag, e a Política de
 # privacidade troca o item 6 pelo texto aprovado em gerador/institucional/privacidade-sem-ga4.md.
 MEDICAO_GA4 = True
+# Operação 7.4: domínio oficial (arquivo CNAME do site atual), usado nos endereços canônicos, no sitemap e na imagem de
+# compartilhamento, em qualquer ambiente.
+SITE_OFICIAL = "https://www.circuitodovinil.com.br/"
 GA4_ID = "G-YLMW7CPWEM"
 # Domínios em que a tag pode ser carregada de verdade, depois do aceite. Em qualquer outro endereço (testes, cópias), simulação.
 GA4_DOMINIOS = ("www.circuitodovinil.com.br", "circuitodovinil.com.br")

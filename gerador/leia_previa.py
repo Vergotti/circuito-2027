@@ -91,7 +91,7 @@ def gerar(base, saida, site, raiz, materias, log, prova=False):
     try:
         publicas = [m for m in materias if not m.get("orfa")]
         d = dados(base, site, publicas, lp.estilos_da_moldura(raiz, saida), bool(prova and base != "/"))
-        p = pagina(base, "Pré-visualização · Leia · Circuito do Vinil BR", corpo(base, d), ativo="leia", noindex=True, js_extra=("previa.js",),
+        p = pagina(base, "Pré-visualização · Leia · Circuito do Vinil BR", corpo(base, d), ativo="leia", noindex="sempre", js_extra=("previa.js",),
                    cabeca=f'<meta http-equiv="Content-Security-Policy" content="{CSP_PAGINA}">\n<meta name="referrer" content="no-referrer">')
         quadro = ('<!doctype html>\n<html lang="pt-BR"><head><meta charset="utf-8">\n'
                   f'<meta http-equiv="Content-Security-Policy" content="{CSP_QUADRO}">\n<meta name="robots" content="noindex, nofollow">\n'

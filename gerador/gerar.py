@@ -375,7 +375,7 @@ def main():
         with open(os.path.join(saida, "componentes", "index.html"), "w", encoding="utf-8") as f:
             f.write(pagina(base_path, "Página de componentes · Circuito do Vinil BR (desenvolvimento)",
                            conteudo_base_visual() + conteudo_componentes(base_path, registros, tabela_ibge) + conteudo_mapa(),
-                           noindex=True, mapa=True))
+                           noindex="sempre", mapa=True))
         paginas += 1
     log(f"   Páginas: {paginas} ({'com' if com_componentes else 'sem'} página de componentes) · arquivos estáticos copiados · municípios no painel de cidade: {len(cidades)}")
 
@@ -392,7 +392,7 @@ def main():
             f.write(conteudo_final)
     agora_utc = datetime.datetime.now(datetime.timezone.utc)
     cont_f = fichas_feiras.gerar(registros, tabela_ibge, datetime.datetime.now(FUSO).date(), agora_utc, base_path,
-                                 os.environ.get("SITE_URL", "") or "https://circuitodovinil.com.br/", gravar)
+                                 os.environ.get("SITE_URL", "") or _config.SITE_OFICIAL, gravar)
     n_feiras = len(registros["Feiras"])
     ids = [r["_id"] for r in registros["Feiras"]]
     no_disco = sum(1 for d in os.listdir(os.path.join(saida, "feiras")) if os.path.isfile(os.path.join(saida, "feiras", d, "index.html")))
@@ -417,7 +417,7 @@ def main():
     # Operação 3.2: fichas do Conheça, seis categorias, uma por linha de cada aba lida nesta execução
     import fichas_conheca
     cont_c = fichas_conheca.gerar(registros, tabela_ibge, datetime.datetime.now(FUSO).date(), base_path,
-                                  os.environ.get("SITE_URL", "") or "https://circuitodovinil.com.br/", gravar)
+                                  os.environ.get("SITE_URL", "") or _config.SITE_OFICIAL, gravar)
     linhas_md = []
     for aba, n in cont_c.items():
         pasta = os.path.join(saida, componentes.ROTA_CATEGORIA[aba])
@@ -491,7 +491,7 @@ def main():
     import leia_capa
     import leia_paginas
     import leia_secoes
-    site_publicado = (site_url or "https://circuitodovinil.com.br/").rstrip("/") + "/"
+    site_publicado = (site_url or _config.SITE_OFICIAL).rstrip("/") + "/"
     textos_mae = [v for lista in registros.values() for r in lista for k, v in r.items() if isinstance(v, str) and len(v) >= 20]
     leia = leia_paginas.gerar(base_path, saida, site_publicado, anterior, RAIZ, log, local=args.leia, proibidos=protegidos,
                               textos_planilha=textos_mae, prova=os.environ.get("LEIA_PROVA", "") == "sim", liberada=liberada)
@@ -618,7 +618,10 @@ def main():
     leia_previa.gerar(base_path, saida, site_publicado, RAIZ, leia["materias"], log, prova=os.environ.get("LEIA_PROVA", "") == "sim")
     # Operação 7.3: redirecionamentos dos endereços do site anterior, com os destinos conferidos no site já gerado
     import redirecionamentos
-    redirecionamentos.gerar(base_path, saida, site_publicado, log)
+    redir = redirecionamentos.gerar(base_path, saida, site_publicado, log)
+    # Operação 7.4: endereços canônicos, Open Graph e Twitter Card, sitemap.xml e robots.txt por ambiente
+    import seo
+    seo.gerar(saida, teste, [os.path.dirname(p) for p in redir["paginas"] if p.endswith("index.html")], log)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write(f"leia_retidas={leia['retidas']}\n")
@@ -627,9 +630,6 @@ def main():
             f.write(leia["resumo_md"])
     with open(os.path.join(saida, "dados", "resumo.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in resumo.items() if k != "gerado_em_texto"}, f, ensure_ascii=False, indent=1)
-    if not teste:
-        with open(os.path.join(saida, "robots.txt"), "w", encoding="utf-8") as f:
-            f.write("User-agent: *\nAllow: /\n")
 
     resumo_md = os.environ.get("GITHUB_STEP_SUMMARY", "")
     if resumo_md:

@@ -83,7 +83,10 @@ def pagina(base, titulo, conteudo, ativo="", descricao="", noindex=False, mapa=F
         f'<li><a href="{u}" target="_blank" rel="noopener noreferrer">{e(n)}<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (abre em nova aba)</span></a></li>'
         for n, u in l_ext) + "</ul></div>")
     ano = datetime.date.today().year
-    robots = '<meta name="robots" content="noindex, nofollow">\n' if noindex else ""
+    # noindex="sempre": fora do índice em qualquer ambiente (pré-visualização, arquivadas, componentes); a marca orienta o
+    # sitemap (operação 7.4). noindex=True sozinho é o do ambiente de testes.
+    robots = ('<meta name="robots" content="noindex, nofollow" data-fora-do-indice>\n' if noindex == "sempre"
+              else '<meta name="robots" content="noindex, nofollow">\n' if noindex else "")
     desc = f'<meta name="description" content="{e(descricao)}">\n' if descricao else ""
     return f"""<!doctype html>
 <html lang="pt-BR" data-base="{base}" data-medicao="{MEDICAO}"{f' data-ga="{GA4_ID}"' if MEDICAO != "desligado" else ""}>
