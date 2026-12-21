@@ -616,6 +616,9 @@ def main():
     # Operação 5.3: página de pré-visualização. Não recebe nada do cadastro; usa só o que já está publicado.
     import leia_previa
     leia_previa.gerar(base_path, saida, site_publicado, RAIZ, leia["materias"], log, prova=os.environ.get("LEIA_PROVA", "") == "sim")
+    # Operação 7.3: redirecionamentos dos endereços do site anterior, com os destinos conferidos no site já gerado
+    import redirecionamentos
+    redirecionamentos.gerar(base_path, saida, site_publicado, log)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write(f"leia_retidas={leia['retidas']}\n")

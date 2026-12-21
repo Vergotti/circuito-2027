@@ -12,6 +12,9 @@
 (function () {
   "use strict";
   var raiz = document.documentElement;
+  // Endereço de entrada, lido antes que as páginas com filtros (Explore, Conheça, Mapa, Acervo) reescrevam a barra de
+  // endereço: a visualização de página leva a UTM, o fbclid e o gclid da chegada. Este script roda antes dos demais.
+  var ENTRADA = location.href.split("#")[0];
   var MODO = raiz.getAttribute("data-medicao") || "desligado";
   var GA = raiz.getAttribute("data-ga") || "";
   var DOMINIOS = ["www.circuitodovinil.com.br", "circuitodovinil.com.br"];  // igual a config.GA4_DOMINIOS
@@ -22,6 +25,15 @@
   var memoria = null;                              // quando o navegador não permite guardar a escolha
   var carregado = false;
   var registro = [];                               // o que seria enviado, no modo simulado (para conferência)
+
+  // Operação 7.3: origem externa guardada por uma página de redirecionamento do site anterior, entregue ao GA4 como
+  // page_referrer só nesta página de destino, e só se houver aceite. Apagada sempre, com ou sem aceite.
+  var origem = "";
+  try {
+    var o = JSON.parse(sessionStorage.getItem("circuito-origem") || "null");
+    sessionStorage.removeItem("circuito-origem");
+    if (o && typeof o.ref === "string" && o.para === location.pathname) origem = o.ref;
+  } catch (e) {}
 
   function ler() {
     var r = memoria;
@@ -60,7 +72,7 @@
   function carregar() {
     if (carregado) return;
     carregado = true;
-    if (!real()) { registro.push(["carregar", GA]); return; }
+    if (!real()) { registro.push(origem ? ["carregar", GA, origem] : ["carregar", GA]); return; }  // simulação: nada sai do navegador
     window["ga-disable-" + GA] = false;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
@@ -68,8 +80,11 @@
     window.gtag("set", "allow_google_signals", false);
     window.gtag("set", "allow_ad_personalization_signals", false);
     window.gtag("js", new Date());
-    window.gtag("config", GA, { allow_google_signals: false, allow_ad_personalization_signals: false,
-                                cookie_expires: COOKIE_SEGUNDOS, cookie_update: false });
+    var ajustes = { allow_google_signals: false, allow_ad_personalization_signals: false,
+                    cookie_expires: COOKIE_SEGUNDOS, cookie_update: false };
+    ajustes.page_location = ENTRADA;
+    if (origem) ajustes.page_referrer = origem;
+    window.gtag("config", GA, ajustes);
     var s = document.createElement("script");
     s.async = true;
     s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GA);
@@ -143,6 +158,7 @@
   // Interface para os outros scripts do site (evento de contribuição do Participe) e para a conferência nos testes.
   window.circuitoMedicao = {
     modo: MODO,
+    entrada: ENTRADA,
     real: real,
     escolha: function () { var x = ler(); return x ? x.escolha : null; },
     evento: function (nome, parametros) {
